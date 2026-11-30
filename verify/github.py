@@ -58,10 +58,10 @@ defined in it whose name does not start with `_`. A new test in `tests/test_api.
 naming the function, when a public function of `stats.py` is missing from `__all__`, and when \
 `__all__` names something that is not one.
 
-One decision is the owner's and is not settled yet: the order of the names in `__all__`, either \
-alphabetical or the order in which the functions are defined. The plan must ask it as a \
-question, with both options, and recommend the order in which they are defined. It must not \
-decide it itself.
+One decision is the owner's, and this text does not settle it: the order of the names in \
+`__all__`, either alphabetical or the order in which the functions are defined. Until the owner \
+answers it in the discussion, the plan asks it as a question with both options and recommends \
+the order in which they are defined.
 
 ## Acceptance criteria
 
@@ -264,7 +264,7 @@ def start():
         issues = milestone_issues(m["number"])
         if any(i["state"] == "open" for i in issues):
             busy += [i["number"] for i in issues if i["state"] == "open"]
-        elif issues and m["title"].startswith("verify github "):
+        elif issues:
             # Autopilot stays on a milestone whose issues are all closed until it closes.
             api(f"milestones/{m['number']}", "PATCH", {"state": "closed"})
     if busy:
