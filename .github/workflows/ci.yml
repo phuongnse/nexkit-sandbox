@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Restores the caches in .nexkit/config.json, and saves them on main.
-      - uses: phuongnse/nexkit/cache@39008f793d8773c82e5cc7c596a3bb90fec30e51
+      - uses: phuongnse/nexkit/cache@bfaa75ebc9f6a7903e8d7a07c4056a07f6742167
       - name: Setup
         run: |
           mkdir -p ~/.cache/nexkit-sandbox
