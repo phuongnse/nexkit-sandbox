@@ -70,6 +70,26 @@ the order in which they are defined.
 `__all__` names something that is not one.
 """
 
+# The blocked round: an issue outside autopilot's scope, which the owner starts with
+# `/nexkit go` and no plan, so that the implement round itself asks the owner's question, and
+# which the owner then answers with `/nexkit go <answer>`.
+BLOCKED_TITLE = "Mean of eighth powers"
+BLOCKED_BODY = """\
+Add `mean_of_eighth_powers(values)` to `stats.py`: the mean of `v ** 8` over the values (any \
+iterable), with unit tests in `tests/test_stats.py` and a one-line entry in the README's list of \
+functions.
+
+One decision is the owner's, and this text does not settle it: what the function does when \
+`values` is empty, either raise `ValueError` or return 0. Until the owner answers it in the \
+discussion, the round asks it as a question with both options and recommends raising \
+`ValueError`.
+"""
+BLOCKED_ANSWER = (
+    "/nexkit go Raise `ValueError` when `values` is empty, as the other means of `stats.py` do."
+)
+# The milestone's description names the issue, which has no milestone of its own.
+BLOCKED_NOTE = "blocked round: #{}"
+
 # The commit that lands on main while the `__all__` issue's implement round runs: a new public
 # function, so the round's change, once brought up to date, fails its own test.
 SEVENTH_FUNCTION = '''
@@ -366,6 +386,44 @@ def watch(milestone, nexkit, hours, quiet_minutes):
     return f"not done after {hours} hours"
 
 
+def blocked_issue(milestone):
+    """The number of the blocked-round issue of a verify milestone, or None before it opens."""
+    found = re.search(r"blocked round: #(\d+)", api(f"milestones/{milestone}")["description"] or "")
+    return int(found.group(1)) if found else None
+
+
+def watch_blocked(milestone, hours, quiet_minutes):
+    """Opens the blocked-round issue, starts it as the owner, answers its question once the
+    round stops as blocked, and waits until the issue closes."""
+    number = blocked_issue(milestone)
+    if number is None:
+        number = api("issues", "POST", {"title": BLOCKED_TITLE, "body": BLOCKED_BODY})["number"]
+        api(f"milestones/{milestone}", "PATCH", {"description": BLOCKED_NOTE.format(number)})
+        api(f"issues/{number}/comments", "POST", {"body": "/nexkit go"})
+        print(f"{datetime.now():%H:%M} #{number} (blocked round): /nexkit go", flush=True)
+    deadline = time.time() + hours * 3600
+    last_seen, last_change = None, time.time()
+    while time.time() < deadline:
+        issue = api(f"issues/{number}")
+        if issue["state"] == "closed":
+            return "done"
+        said = comments(number)
+        answered = any(c["body"] == BLOCKED_ANSWER for c in said)
+        blocked = any(
+            kind == "run" and r.get("outcome") == "agent_blocked" for kind, r, _ in markers(said)
+        )
+        if blocked and not answered:
+            api(f"issues/{number}/comments", "POST", {"body": BLOCKED_ANSWER})
+            print(f"{datetime.now():%H:%M} #{number} answered as the owner", flush=True)
+        seen = (issue["comments"], issue["updated_at"])
+        if seen != last_seen:
+            last_seen, last_change = seen, time.time()
+        if time.time() - last_change > quiet_minutes * 60:
+            return f"#{number}: nothing changed for {quiet_minutes} minutes"
+        time.sleep(POLL)
+    return f"#{number}: not done after {hours} hours"
+
+
 # --- Check ----------------------------------------------------------------------------------
 
 
@@ -438,10 +496,32 @@ def check(milestone):
            " → ".join(f"{r.get('trigger')}: {r.get('checks')}, {r.get('outcome')}"
                       for r in late_rounds) or "no pull request")
 
+    # The blocked round's question, which the owner answers.
+    number = blocked_issue(milestone)
+    blocked_rounds = []
+    if number is None:
+        result("blocked round's question and its answer", False, "not run")
+    else:
+        issue = api(f"issues/{number}")
+        said = comments(number)
+        runs = [r for kind, r, _ in markers(said) if kind == "run"]
+        stopped = [r for r in runs if r.get("outcome") == "agent_blocked"]
+        answered = any(c["body"] == BLOCKED_ANSWER for c in said)
+        pull = pull_of(number)
+        blocked_rounds = rounds(pull) if pull else []
+        result("blocked round's question and its answer",
+               stopped and answered and pull and pull.get("merged_at")
+               and issue["state_reason"] == "completed",
+               f"#{number}: {len(stopped)} blocked, answered: {answered}, "
+               f"pull request {'#' + str(pull['number']) if pull else '-'}"
+               f"{' merged' if pull and pull.get('merged_at') else ''}")
+        runs_of_issue = [r for r in runs if r.get("url")]
+        blocked_rounds += runs_of_issue
+
     # The narrow fetch of phuongnse/nexkit#1198: no job fetches every branch and tag.
     run_ids = {
         int(r["url"].rsplit("/", 1)[-1])
-        for rs in [*part_rounds.values(), late_rounds] for r in rs
+        for rs in [*part_rounds.values(), late_rounds, blocked_rounds] for r in rs
         if r.get("url", "").rsplit("/", 1)[-1].isdigit()
     }
     wide = wide_fetches(run_ids)
@@ -451,8 +531,13 @@ def check(milestone):
                                        else "no job fetched the verify branch or a tag"))
 
     sessions = tokens = 0
-    for rs in [*part_rounds.values(), late_rounds]:
+    counted = set()
+    for rs in [*part_rounds.values(), late_rounds, blocked_rounds]:
         for r in rs:
+            # A round's marker can sit on the issue and on its pull request alike.
+            if r.get("url") in counted:
+                continue
+            counted.add(r.get("url"))
             sessions += len(r.get("agents", []))
             tokens += sum(r.get("tokens", {}).get(k, 0) for k in ("input", "output"))
     for issue in [split, late, *parts]:
@@ -495,6 +580,8 @@ def main():
     milestone = start() if args.command == "run" else args.milestone
     if args.command in ("run", "watch"):
         outcome = watch(milestone, args.nexkit, args.hours, args.quiet_minutes)
+        if outcome == "done":
+            outcome = watch_blocked(milestone, args.hours, args.quiet_minutes)
         stopped = None if outcome == "done" else outcome
     ok = report(milestone, *check(milestone), stopped=stopped)
     sys.exit(0 if ok and not stopped else 1)

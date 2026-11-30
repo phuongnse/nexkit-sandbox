@@ -41,11 +41,12 @@ pins. It:
 | parent closed | the split issue closed as completed |
 | question and its answer | a plan asked, autopilot answered, and a later plan asked nothing |
 | failing check and its fix round | a round's checks failed, an automatic fix round passed them, and the pull request merged |
+| blocked round's question and its answer | after the milestone, an issue outside autopilot's scope that the owner starts with `/nexkit go` and no plan stops as blocked with the owner's question; the owner answers with `/nexkit go <answer>`, and its pull request merges (phuongnse/nexkit#1219) |
 | checkouts fetch only what they read | no job of those runs fetched the `verify` branch or the tag `verify-decoy`, which a checkout of every ref would (phuongnse/nexkit#1198) |
 
 `python3 verify/github.py watch MILESTONE` watches a milestone that `run` started, such as after the script stopped, and `check MILESTONE` prints its table again.
 
-It costs about 14 agent sessions and an hour or more.
+It costs about 16 agent sessions and an hour and a half.
 
 ## `verify app`
 
