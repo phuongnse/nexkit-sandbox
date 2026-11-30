@@ -46,3 +46,30 @@ pins. It:
 `python3 verify/github.py watch MILESTONE` watches a milestone that `run` started, such as after the script stopped, and `check MILESTONE` prints its table again.
 
 It costs about 14 agent sessions and an hour or more.
+
+## `verify app`
+
+It checks NexKit's engine in an application host of the sandbox's own, at the candidate that
+`--kit` names (a checkout of NexKit):
+
+```sh
+python3 verify/app.py run --kit ~/repos/nexkit            # Claude Code, Haiku
+python3 verify/app.py run --kit ~/repos/nexkit --stub     # the conformance fixtures, no agent
+```
+
+The application is a café's menu. SQLite holds its records (products and categories), its
+requests and each request's state document. Agents reach the records only through the
+application's MCP server (`verify/app/mcp_server.py`), on a draft that the application publishes
+when the engine accepts it. The host runs `nexkit-engine serve` from `--kit` and calls it over
+HTTP. Its runner is Claude Code with no built-in tool, allowed only the MCP tools.
+
+| Scenario | Passes when |
+|---|---|
+| request from plan to accept | R1 (rename a category): a person approves its plan, and it goes through implement and review to the accept |
+| question and its answer | R2's plan asks the owner's question, the engine answers it with the recommended option, and the next plan asks nothing |
+| failing check and its fix round | R2's change fails a validation rule that no prompt names, a fix round makes it pass, and it is accepted |
+| the accepted menu | the published menu holds R2's product at the recommended price and keeps the rules |
+
+The validation runs in the host and no session can run it, so the host marks it `slow`: the
+prompts then say that the application runs it after the round. It costs about 8 agent sessions
+and ten minutes.
