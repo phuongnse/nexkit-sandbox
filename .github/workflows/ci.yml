@@ -4,7 +4,10 @@ name: CI
 on:
   push:
     branches: [main]
+  # NexKit's `test` check runs the tests on its own pull requests and on `/nexkit review`,
+  # so a pull request starts this workflow only when it changes it.
   pull_request:
+    paths: [.github/workflows/ci.yml]
   workflow_dispatch:
 
 permissions:
