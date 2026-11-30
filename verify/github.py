@@ -286,12 +286,15 @@ def start():
 
 def scenario_issues(milestone):
     """(split issue, __all__ issue) of a verify milestone."""
-    issues = milestone_issues(milestone)
-    split = next((i for i in issues if i["title"] == SPLIT_TITLE), None)
-    late = next((i for i in issues if i["title"] == ALL_TITLE), None)
-    if not split or not late:
-        raise SystemExit(f"milestone {milestone} is not a verify github milestone")
-    return split, late
+    # GitHub lists a new issue under its milestone a little after it is created.
+    for wait in (0, 5, 10, 20, 30):
+        time.sleep(wait)
+        issues = milestone_issues(milestone)
+        split = next((i for i in issues if i["title"] == SPLIT_TITLE), None)
+        late = next((i for i in issues if i["title"] == ALL_TITLE), None)
+        if split and late:
+            return split, late
+    raise SystemExit(f"milestone {milestone} is not a verify github milestone")
 
 
 def implementing(issue):
@@ -478,19 +481,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="Start the scenarios, watch them, check them")
-    run.add_argument("--nexkit", help="A nexkit program: stops early when work waits for a person")
-    run.add_argument("--hours", type=float, default=3)
-    run.add_argument("--quiet-minutes", type=float, default=45)
+    resume = sub.add_parser("watch", help="Watch a milestone that `run` started, then check it")
+    resume.add_argument("milestone", type=int)
     again = sub.add_parser("check", help="Check a milestone's scenarios")
     again.add_argument("milestone", type=int)
+    for command in (run, resume):
+        command.add_argument("--nexkit", help="A nexkit program: stops early when work waits "
+                             "for a person")
+        command.add_argument("--hours", type=float, default=3)
+        command.add_argument("--quiet-minutes", type=float, default=45)
     args = parser.parse_args()
     stopped = None
-    if args.command == "run":
-        milestone = start()
+    milestone = start() if args.command == "run" else args.milestone
+    if args.command in ("run", "watch"):
         outcome = watch(milestone, args.nexkit, args.hours, args.quiet_minutes)
         stopped = None if outcome == "done" else outcome
-    else:
-        milestone = args.milestone
     ok = report(milestone, *check(milestone), stopped=stopped)
     sys.exit(0 if ok and not stopped else 1)
 

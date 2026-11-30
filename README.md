@@ -43,6 +43,6 @@ pins. It:
 | failing check and its fix round | a round's checks failed, an automatic fix round passed them, and the pull request merged |
 | checkouts fetch only what they read | no job of those runs fetched the `verify` branch or the tag `verify-decoy`, which a checkout of every ref would (phuongnse/nexkit#1198) |
 
-`python3 verify/github.py check MILESTONE` prints the table again for a milestone.
+`python3 verify/github.py watch MILESTONE` watches a milestone that `run` started, such as after the script stopped, and `check MILESTONE` prints its table again.
 
 It costs about 14 agent sessions and an hour or more.
