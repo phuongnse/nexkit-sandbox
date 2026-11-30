@@ -70,6 +70,6 @@ HTTP. Its runner is Claude Code with no built-in tool, allowed only the MCP tool
 | failing check and its fix round | R2's change fails a validation rule that no prompt names, a fix round makes it pass, and it is accepted |
 | the accepted menu | the published menu holds R2's product at the recommended price and keeps the rules |
 
-The validation runs in the host and no session can run it, so the host marks it `slow`: the
-prompts then say that the application runs it after the round. It costs about 8 agent sessions
+The validation runs in the host and no session can run it, so the host marks it `hostOnly`:
+the prompts then say that the application runs it after the round. It costs about 8 agent sessions
 and ten minutes.

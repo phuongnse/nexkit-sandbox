@@ -473,9 +473,9 @@ class App:
             "discussion": {"item": entries},
             "notes": "",
             "workspace": {
-                # No session can run the validation, which only the application holds: as a
-                # slow check, the prompt says that Menu runs it after the round.
-                "checks": [{"name": "validate", "run": "the menu's validation", "slow": True}],
+                # No session can run the validation, which only the application holds.
+                "checks": [{"name": "validate", "run": "the menu's validation",
+                            "hostOnly": True}],
                 "protected": [], "text": WORKSPACE_TEXT,
             },
             "checks": {"results": json.loads(row["checks"]) if row["checks"] else None},
