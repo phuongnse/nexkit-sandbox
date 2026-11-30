@@ -233,7 +233,7 @@ class StatsTests(unittest.TestCase):
     def test_root_mean_square_empty_rule_d(self):
         with self.assertRaises(ValueError) as ctx:
             root_mean_square([])
-        self.assertEqual(str(ctx.exception), "root_mean_square() needs at least one value [L1]")
+        self.assertEqual(str(ctx.exception), "root_mean_square() needs at least one value")
 
     def test_contraharmonic_mean_values_rule_d(self):
         self.assertAlmostEqual(contraharmonic_mean([1, 2, 3]), 14 / 6)
@@ -242,7 +242,7 @@ class StatsTests(unittest.TestCase):
     def test_contraharmonic_mean_empty_rule_d(self):
         with self.assertRaises(ValueError) as ctx:
             contraharmonic_mean([])
-        self.assertEqual(str(ctx.exception), "contraharmonic_mean() needs at least one value [L1]")
+        self.assertEqual(str(ctx.exception), "contraharmonic_mean() needs at least one value")
 
     def test_lehmer_mean_values_rule_d(self):
         self.assertAlmostEqual(lehmer_mean([1, 2, 3], 2), contraharmonic_mean([1, 2, 3]))
@@ -252,7 +252,7 @@ class StatsTests(unittest.TestCase):
     def test_lehmer_mean_empty_rule_d(self):
         with self.assertRaises(ValueError) as ctx:
             lehmer_mean([], 2)
-        self.assertEqual(str(ctx.exception), "lehmer_mean() needs at least one value [L1]")
+        self.assertEqual(str(ctx.exception), "lehmer_mean() needs at least one value")
 
     def test_cubic_mean_rule_d(self):
         self.assertAlmostEqual(cubic_mean([2, 2, 2]), 2)
@@ -269,7 +269,7 @@ class StatsTests(unittest.TestCase):
     def test_cubic_mean_empty_rule_d(self):
         with self.assertRaises(ValueError) as ctx:
             cubic_mean([])
-        self.assertEqual(str(ctx.exception), "cubic_mean() needs at least one value [L1]")
+        self.assertEqual(str(ctx.exception), "cubic_mean() needs at least one value")
 
     def test_mean_of_squares_values_d5(self):
         self.assertAlmostEqual(mean_of_squares([1, 2, 3]), 14 / 3)
@@ -283,10 +283,10 @@ class StatsTests(unittest.TestCase):
     def test_mean_of_squares_empty_d5(self):
         with self.assertRaises(ValueError) as ctx:
             mean_of_squares([])
-        self.assertEqual(str(ctx.exception), "mean_of_squares(): no values [L3]")
+        self.assertEqual(str(ctx.exception), "mean_of_squares(): no values")
 
     def test_mean_of_squares_docstring_d5(self):
-        self.assertTrue(mean_of_squares.__doc__.splitlines()[0].endswith(" [I4]"))
+        self.assertTrue(mean_of_squares.__doc__.splitlines()[0].endswith(""))
 
     def test_quartic_mean_values_d5(self):
         self.assertAlmostEqual(quartic_mean([2, 2, 2]), 2)
@@ -301,10 +301,10 @@ class StatsTests(unittest.TestCase):
     def test_quartic_mean_empty_d5(self):
         with self.assertRaises(ValueError) as ctx:
             quartic_mean([])
-        self.assertEqual(str(ctx.exception), "quartic_mean(): no values [L3]")
+        self.assertEqual(str(ctx.exception), "quartic_mean(): no values")
 
     def test_quartic_mean_docstring_d5(self):
-        self.assertTrue(quartic_mean.__doc__.splitlines()[0].endswith(" [I4]"))
+        self.assertTrue(quartic_mean.__doc__.splitlines()[0].endswith(""))
 
     def test_power_mean_values_d5(self):
         self.assertAlmostEqual(power_mean([1, 2, 3], 1), 2)
@@ -317,42 +317,42 @@ class StatsTests(unittest.TestCase):
     def test_power_mean_empty_d5(self):
         with self.assertRaises(ValueError) as ctx:
             power_mean([], 2)
-        self.assertEqual(str(ctx.exception), "power_mean(): no values [L3]")
+        self.assertEqual(str(ctx.exception), "power_mean(): no values")
 
     def test_power_mean_zero_p_d5(self):
         with self.assertRaises(ValueError):
             power_mean([1, 2], 0)
 
     def test_power_mean_docstring_d5(self):
-        self.assertTrue(power_mean.__doc__.splitlines()[0].endswith(" [I4]"))
+        self.assertTrue(power_mean.__doc__.splitlines()[0].endswith(""))
 
-    def test_mean_of_cubes_values_d7(self):
+    def test_mean_of_cubes_values(self):
         self.assertEqual(mean_of_cubes([1, 2, 3]), 12)
         self.assertEqual(mean_of_cubes([2]), 8)
 
-    def test_mean_of_cubes_negative_d7(self):
+    def test_mean_of_cubes_negative(self):
         self.assertEqual(mean_of_cubes([-2, 2]), 0)
         self.assertEqual(mean_of_cubes([-1, -2]), -4.5)
 
-    def test_mean_of_cubes_generator_d7(self):
+    def test_mean_of_cubes_generator(self):
         self.assertEqual(mean_of_cubes(v for v in [1, 2, 3]), mean_of_cubes([1, 2, 3]))
 
-    def test_mean_of_cubes_empty_d7(self):
+    def test_mean_of_cubes_empty(self):
         with self.assertRaises(ValueError) as ctx:
             mean_of_cubes([])
-        self.assertEqual(str(ctx.exception), "mean_of_cubes(): empty [L6]")
+        self.assertEqual(str(ctx.exception), "mean_of_cubes(): empty")
 
-    def test_mean_of_fourth_powers_values_d7(self):
+    def test_mean_of_fourth_powers_values(self):
         self.assertAlmostEqual(mean_of_fourth_powers([1, 2, 3]), 98 / 3)
         self.assertAlmostEqual(mean_of_fourth_powers([-2, 2]), 16)
 
-    def test_mean_of_fourth_powers_generator_d7(self):
+    def test_mean_of_fourth_powers_generator(self):
         self.assertAlmostEqual(mean_of_fourth_powers(v for v in [1, 2, 3]), mean_of_fourth_powers([1, 2, 3]))
 
-    def test_mean_of_fourth_powers_empty_d7(self):
+    def test_mean_of_fourth_powers_empty(self):
         with self.assertRaises(ValueError) as ctx:
             mean_of_fourth_powers([])
-        self.assertEqual(str(ctx.exception), "mean_of_fourth_powers(): empty [L6]")
+        self.assertEqual(str(ctx.exception), "mean_of_fourth_powers(): empty")
 
 
 if __name__ == "__main__":

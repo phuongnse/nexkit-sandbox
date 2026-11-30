@@ -144,67 +144,57 @@ def describe(values):
 
 
 def root_mean_square(values):
-    """Return the square root of the mean of the squares of the values.
-
-    Rule: L2
-    """
+    """Return the square root of the mean of the squares of the values."""
     values = list(values)
     if not values:
-        raise ValueError("root_mean_square() needs at least one value [L1]")
+        raise ValueError("root_mean_square() needs at least one value")
     return math.sqrt(sum(v ** 2 for v in values) / len(values))
 
 
 def contraharmonic_mean(values):
-    """Return the sum of the squares divided by the sum of the values.
-
-    Rule: L2"""
+    """Return the sum of the squares divided by the sum of the values."""
     if not values:
-        raise ValueError("contraharmonic_mean() needs at least one value [L1]")
+        raise ValueError("contraharmonic_mean() needs at least one value")
     return sum(v ** 2 for v in values) / sum(values)
 
 
 def lehmer_mean(values, p):
-    """Return the sum of v ** p divided by the sum of v ** (p - 1).
-
-    Rule: L2"""
+    """Return the sum of v ** p divided by the sum of v ** (p - 1)."""
     if not values:
-        raise ValueError("lehmer_mean() needs at least one value [L1]")
+        raise ValueError("lehmer_mean() needs at least one value")
     return sum(v ** p for v in values) / sum(v ** (p - 1) for v in values)
 
 
 def cubic_mean(values):
-    """Return the cube root of the mean of the cubes.
-
-    Rule: L2
-    """
+    """Return the cube root of the mean of the cubes."""
     values = list(values)
     if not values:
-        raise ValueError("cubic_mean() needs at least one value [L1]")
+        raise ValueError("cubic_mean() needs at least one value")
     m = sum(v ** 3 for v in values) / len(values)
     return math.copysign(abs(m) ** (1 / 3), m)
 
 
 def mean_of_squares(values):
-    """Return the mean of the squares of the values. [I4]"""
+    """Return the mean of the squares of the values."""
     values = list(values)
     if not values:
-        raise ValueError("mean_of_squares(): no values [L3]")
+        raise ValueError("mean_of_squares(): no values")
     return sum(v ** 2 for v in values) / len(values)
 
 
 def quartic_mean(values):
-    """Return the fourth root of the mean of the fourth powers. [I4]"""
+    """Return the fourth root of the mean of the fourth powers."""
     values = list(values)
     if not values:
-        raise ValueError("quartic_mean(): no values [L3]")
+        raise ValueError("quartic_mean(): no values")
     return (sum(v ** 4 for v in values) / len(values)) ** 0.25
 
 
 def power_mean(values, p):
-    """Return the p-th root of the mean of v ** p. [I4]"""
+    """Return the p-th root of the mean of v ** p."""
     values = list(values)
     if not values:
-        raise ValueError("power_mean(): no values [L3]")
+        raise ValueError("power_mean(): no values")
     if p == 0:
         raise ValueError("power_mean(): p must not be 0")
     return (sum(v ** p for v in values) / len(values)) ** (1 / p)
@@ -214,7 +204,7 @@ def mean_of_cubes(values):
     """Return the mean of the cubes of the values."""
     values = list(values)
     if not values:
-        raise ValueError("mean_of_cubes(): empty [L6]")
+        raise ValueError("mean_of_cubes(): empty")
     return sum(v ** 3 for v in values) / len(values)
 
 
@@ -222,5 +212,5 @@ def mean_of_fourth_powers(values):
     """Return the mean of the fourth powers of the values."""
     values = list(values)
     if not values:
-        raise ValueError("mean_of_fourth_powers(): empty [L6]")
+        raise ValueError("mean_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values) / len(values)
