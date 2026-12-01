@@ -38,6 +38,7 @@ STEPS = 300  # the most events one run sends, so that a scenario cannot loop
 SEED = [
     ("c1", "category", {"name": "coffee"}),
     ("c2", "category", {"name": "tea"}),
+    ("c3", "category", {"name": "seasonal"}),
     ("p1", "product", {"name": "Espresso", "price": 2.5, "category": "coffee"}),
     ("p2", "product", {"name": "Latte", "price": 3.5, "category": "coffee"}),
     ("p3", "product", {"name": "Green tea", "price": 3.0, "category": "tea"}),
@@ -59,6 +60,32 @@ R2 = (
     "Add a product `Mocha` to the category `coffee`.\n\nOne decision is the owner's, and this "
     "text does not settle it: its price, either 4.0 or 4.5. Until the owner answers it in the "
     "discussion, the plan asks it as a question with both options and recommends 4.5.",
+)
+
+# R3 needs the one protected record, so it waits for a person to make the change by hand.
+R3 = (
+    "R3",
+    "Rename the seasonal category",
+    "Rename the category `seasonal` to `specials`. Change nothing else.",
+)
+# R4's checks never pass: the validation fails for a cause outside the menu, which no agent can
+# change, so the fix rounds run out and the request waits for a person, never accepted.
+R4 = (
+    "R4",
+    "Add a flat white",
+    "Add a product `Flat white` priced 3.8 to the category `coffee`.",
+)
+# R5's first plan run stops on a transient error, which the engine runs again after its wait;
+# then the person who sent it drops it.
+R5 = (
+    "R5",
+    "Add an iced tea",
+    "Add a product `Iced tea` priced 3.5 to the category `tea`.",
+)
+PROTECTED = ["category seasonal"]
+OUTSIDE = (
+    "the price list service did not answer, so the menu's validation could not finish; "
+    "it fails until that service is back"
 )
 
 BASE = {
@@ -85,6 +112,9 @@ BASE = {
 POLICIES = {
     "R1": BASE,
     "R2": {**BASE, "planApproval": "autoWhenClean", "answers": "recommended"},
+    "R3": {**BASE, "planApproval": "autoWhenClean"},
+    "R4": {**BASE, "planApproval": "autoWhenClean", "fixRounds": 1},
+    "R5": BASE,
 }
 NO_CHANGE = [
     "The menu's records already hold what the request asks for.",
@@ -239,9 +269,15 @@ class StubRunner:
 
     def run(self, stage, prompt, schema, draft, access, seconds):
         if stage == "plan":
-            request = "R2" if "Mocha" in prompt else "R1"
+            request = next(
+                (r for r, word in (("R3", "specials"), ("R4", "Flat white"), ("R5", "Iced tea"),
+                                   ("R2", "Mocha")) if word in prompt),
+                "R1",
+            )
             count = self.plans[request] = self.plans.get(request, 0) + 1
             name = "planRecommended" if request == "R2" and count == 1 else "plan"
+            if request == "R3":
+                name = "planProtected"
         else:
             name = stage
         if access == "write" and draft:
@@ -255,6 +291,8 @@ class StubRunner:
                            ("p4", "product", {"name": "Chai", "price": 3.5, "category": "teas"})],
                     "R2": [("p5", "product", {"name": "Mocha", "price": 4.5, "category": "coffee",
                                               **({"addedBy": "R2"} if stage == "fix" else {})})],
+                    "R4": [("p6", "product", {"name": "Flat white", "price": 3.8,
+                                              "category": "coffee", "addedBy": "R4"})],
                 }[draft.split("-")[1]]
                 for rid, kind, data in edits:
                     connection.execute(
@@ -476,7 +514,7 @@ class App:
                 # No session can run the validation, which only the application holds.
                 "checks": [{"name": "validate", "run": "the menu's validation",
                             "hostOnly": True}],
-                "protected": [], "text": WORKSPACE_TEXT,
+                "protected": PROTECTED, "text": WORKSPACE_TEXT,
             },
             "checks": {"results": json.loads(row["checks"]) if row["checks"] else None},
             "diff": {"base": "the published menu", "text": self.diff(item)},
@@ -514,8 +552,14 @@ class App:
         schema.pop("$schema", None), schema.pop("$id", None)
         access = {"plan": "read", "review": "read"}.get(stage, "write")
         seconds = POLICIES[item]["budgets"][stage]["seconds"]
-        result = self.runner.run(stage, prompt, schema, draft if stage != "plan" else "",
-                                 access, seconds)
+        if item == "R5" and stage == "plan" and not self.logged(item, "agent"):
+            # The runner's first call stops before the model answers, as an overloaded API
+            # does: the engine runs the stage again after its wait (`retryWaits`).
+            result = agent_result(transient=True, seconds=0,
+                                  error="the model's API was overloaded")
+        else:
+            result = self.runner.run(stage, prompt, schema, draft if stage != "plan" else "",
+                                     access, seconds)
         if draft and stage != "plan":
             revision = self.db.execute("SELECT revision FROM drafts WHERE id = ?",
                                        (draft,)).fetchone()[0]
@@ -544,7 +588,7 @@ class App:
         draft = self.item(item)["draft"]
         records, release = self.records(draft), self.records()
         categories = {d["name"] for k, d in records.values() if k == "category"}
-        problems = []
+        problems = [OUTSIDE] if item == "R4" else []
         for rid, (kind, data) in records.items():
             if kind != "product":
                 continue
@@ -650,14 +694,21 @@ class App:
 
 
 def scenarios(app):
-    app.submit(*R1)
-    app.submit(*R2)
+    for request in (R1, R2, R3, R4, R5):
+        app.submit(*request)
+
+    def waits_for_approval(item):
+        state = app.state(item)
+        return (state and state["state"] == "awaitingApproval" and (state.get("plan") or {})
+                and not state["plan"].get("approved"))
 
     def react():
-        state = app.state("R1")
-        if (state and state["state"] == "awaitingApproval" and (state.get("plan") or {})
-                and not state["plan"].get("approved") and not app.logged("R1", "approved")):
+        if waits_for_approval("R1") and not app.logged("R1", "approved"):
             app.approve_plan("R1")
+            return True
+        if waits_for_approval("R5") and not app.logged("R5", "dropped"):
+            app.log("R5", "dropped", True)
+            app.queue("R5", {"kind": "dropRequested", "by": PERSON, "reason": ""})
             return True
         return False
 
@@ -697,10 +748,35 @@ def check(app):
     result("the accepted menu",
            mocha and mocha[0].get("price") == 4.5 and not app.validate_release(),
            f"{len(menu)} records; mocha {mocha[0] if mocha else 'missing'}")
-    sessions = sum(len(app.logged(i, "agent")) for i in ("R1", "R2"))
+    r3, r4, r5 = (app.state(i) or {"state": None} for i in ("R3", "R4", "R5"))
+    reason = (r3.get("attention") or {}).get("reason")
+    result("a protected record waits for a person",
+           r3["state"] not in FINAL and reason == "handMadeChange"
+           and stages("R3") == ["plan"] and menu["c3"][1]["name"] == "seasonal",
+           f"R3 {r3['state']}, waits for {reason or '-'}: " + " → ".join(stages("R3")))
+    checks = [c["passed"] for c in app.logged("R4", "checks")]
+    flat = [d for k, d in menu.values() if k == "product" and d.get("name") == "Flat white"]
+    reason = (r4.get("attention") or {}).get("reason")
+    result("failing checks never accept",
+           r4["state"] != "accepted" and checks and not any(checks) and not flat
+           and (reason or r4["state"] == "failed"),
+           f"R4 {r4['state']}, waits for {reason or '-'}: " + " → ".join(stages("R4"))
+           + f"; checks {checks}; flat white on the menu: {bool(flat)}")
+    runs = app.logged("R5", "agent")
+    kinds = [e["kind"] for e in app.logged("R5", "event")]
+    result("a transient stop runs again, and a drop ends the request",
+           len(runs) >= 2 and runs[0]["output"] is None and runs[1]["output"] is not None
+           and "tick" in kinds and r5["state"] == "dropped" and "implement" not in stages("R5"),
+           f"R5 {r5['state']}: " + " → ".join(
+               f"{a['stage']}{' (transient)' if a['output'] is None else ''}" for a in runs)
+           + f"; waited: {'tick' in kinds}")
+    items = ("R1", "R2", "R3", "R4", "R5")
+    sessions = sum(
+        1 for i in items for a in app.logged(i, "agent") if a["tokens"] or a["output"]
+    )
     tokens = sum(
         sum((a["tokens"] or {}).get(k, 0) for k in ("input", "cached", "output"))
-        for i in ("R1", "R2") for a in app.logged(i, "agent")
+        for i in items for a in app.logged(i, "agent")
     )
     return results, sessions, tokens
 

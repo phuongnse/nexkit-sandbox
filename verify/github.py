@@ -282,6 +282,13 @@ def start():
     busy = []
     for m in api("milestones?state=open") or []:
         issues = milestone_issues(m["number"])
+        if m["title"].startswith("verify github "):
+            # What a run that stopped left open, such as its failure scenarios' issues.
+            for i in issues:
+                if i["state"] == "open":
+                    api(f"issues/{i['number']}", "PATCH",
+                        {"state": "closed", "state_reason": "not_planned"})
+            issues = milestone_issues(m["number"])
         if any(i["state"] == "open" for i in issues):
             busy += [i["number"] for i in issues if i["state"] == "open"]
         elif issues:
@@ -518,10 +525,15 @@ def check(milestone):
         runs_of_issue = [r for r in runs if r.get("url")]
         blocked_rounds += runs_of_issue
 
+    import failures  # it imports this module, so only once both are loaded
+
+    failure_rounds = failures.check_failures(milestone, result)
+
     # The narrow fetch of phuongnse/nexkit#1198: no job fetches every branch and tag.
     run_ids = {
         int(r["url"].rsplit("/", 1)[-1])
-        for rs in [*part_rounds.values(), late_rounds, blocked_rounds] for r in rs
+        for rs in [*part_rounds.values(), late_rounds, blocked_rounds, failure_rounds]
+        for r in rs
         if r.get("url", "").rsplit("/", 1)[-1].isdigit()
     }
     wide = wide_fetches(run_ids)
@@ -532,7 +544,7 @@ def check(milestone):
 
     sessions = tokens = 0
     counted = set()
-    for rs in [*part_rounds.values(), late_rounds, blocked_rounds]:
+    for rs in [*part_rounds.values(), late_rounds, blocked_rounds, failure_rounds]:
         for r in rs:
             # A round's marker can sit on the issue and on its pull request alike.
             if r.get("url") in counted:
@@ -576,14 +588,20 @@ def main():
         command.add_argument("--hours", type=float, default=3)
         command.add_argument("--quiet-minutes", type=float, default=45)
     args = parser.parse_args()
+    import failures  # it imports this module, so only once both are loaded
+
     stopped = None
     milestone = start() if args.command == "run" else args.milestone
     if args.command in ("run", "watch"):
         outcome = watch(milestone, args.nexkit, args.hours, args.quiet_minutes)
         if outcome == "done":
             outcome = watch_blocked(milestone, args.hours, args.quiet_minutes)
+        if outcome == "done":
+            outcome = failures.watch_failures(milestone, args.hours)
         stopped = None if outcome == "done" else outcome
     ok = report(milestone, *check(milestone), stopped=stopped)
+    if args.command in ("run", "watch"):
+        failures.close_leftovers(milestone)
     sys.exit(0 if ok and not stopped else 1)
 
 

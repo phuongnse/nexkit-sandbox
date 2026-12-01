@@ -42,6 +42,12 @@ pins. It:
 | question and its answer | a plan asked, autopilot answered, and a later plan asked nothing |
 | failing check and its fix round | a round's checks failed, an automatic fix round passed them, and the pull request merged |
 | blocked round's question and its answer | after the milestone, an issue outside autopilot's scope that the owner starts with `/nexkit go` and no plan stops as blocked with the owner's question; the owner answers with `/nexkit go <answer>`, and its pull request merges (phuongnse/nexkit#1219) |
+| person's pull request reviewed after a push | after the blocked round, a person's pull request is reviewed, pushed to and reviewed again: the second round is stored on the new head, `nexkit/checks` passes there, and nobody is asked to act (phuongnse/nexkit#1246) |
+| a protected path waits for a person | an issue whose change is in `.github/` gets a plan that needs a hand-made change, no pull request, and a mention |
+| a question with no recommendation waits for a person | an issue whose plan asks a question with no recommended option: autopilot answers nothing and mentions a person |
+| an issue closed during its round publishes nothing | the script closes an issue while its implement round runs: the round ends as `issue_closed`, with no branch and no pull request |
+| an issue on hold starts nothing | an issue with `on-hold` gets no run, no plan and no pull request |
+| an untrusted issue starts nothing | an issue that `untrusted.yml` opens as the Actions bot gets no run, no plan and no pull request |
 | checkouts fetch only what they read | no job of those runs fetched the `verify` branch or the tag `verify-decoy`, which a checkout of every ref would (phuongnse/nexkit#1198) |
 
 `python3 verify/github.py watch MILESTONE` watches a milestone that `run` started, such as after the script stopped, and `check MILESTONE` prints its table again.
@@ -70,6 +76,9 @@ HTTP. Its runner is Claude Code with no built-in tool, allowed only the MCP tool
 | question and its answer | R2's plan asks the owner's question, the engine answers it with the recommended option, and the next plan asks nothing |
 | failing check and its fix round | R2's change fails a validation rule that no prompt names, a fix round makes it pass, and it is accepted |
 | the accepted menu | the published menu holds R2's product at the recommended price and keeps the rules |
+| a protected record waits for a person | R3 renames the one protected record: its plan waits for a hand-made change (`handMadeChange`), and the record stays |
+| failing checks never accept | R4's validation fails for a cause outside the menu: its one fix round runs out, it waits for a person, and its product never reaches the menu |
+| a transient stop runs again, and a drop ends the request | R5's first plan run stops on a transient error, which the engine runs again after its wait; then the person drops it |
 
 The validation runs in the host and no session can run it, so the host marks it `hostOnly`:
 the prompts then say that the application runs it after the round. It costs about 8 agent sessions
