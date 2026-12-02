@@ -31,6 +31,7 @@ __all__ = [
     "mean_of_fifth_powers",
     "mean_of_sixth_powers",
     "mean_of_seventh_powers",
+    "mean_of_eighth_powers",
 ]
 
 
@@ -268,3 +269,11 @@ def mean_of_seventh_powers(values):
     if not values:
         raise ValueError("mean_of_seventh_powers(): empty")
     return sum(v ** 7 for v in values) / len(values)
+
+
+def mean_of_eighth_powers(values):
+    """Return the mean of the eighth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_of_eighth_powers(): empty")
+    return sum(v ** 8 for v in values) / len(values)
