@@ -41,16 +41,21 @@ def sub_issues(parent):
     return g.api(f"issues/{parent}/sub_issues?per_page=100") or []
 
 
+def comments(number):
+    # One page holds every comment of these issues; it needs no `gh api --slurp`.
+    return g.api(f"issues/{number}/comments?per_page=100") or []
+
+
 def app_comments(number, after=None):
     return [
-        c for c in g.comments(number)
+        c for c in comments(number)
         if c["user"]["login"] == g.APP and (after is None or c["created_at"] >= after)
     ]
 
 
 def start():
     """Open the parent and its two parts, link the parts, and comment `/nexkit split`."""
-    for issue in g.api("issues?state=open&milestone=none&per_page=100", paginate=True):
+    for issue in g.api("issues?state=open&milestone=none&per_page=100") or []:
         if issue["title"] in (TITLE, *PART_TITLES) and "pull_request" not in issue:
             g.api(f"issues/{issue['number']}", "PATCH",
                   {"state": "closed", "state_reason": "not_planned"})
@@ -81,7 +86,7 @@ def check(parent):
     """(name, passed, detail) for each check of the scenario."""
     issue = g.api(f"issues/{parent}")
     parts = [p["number"] for p in sub_issues(parent)]
-    split = next((c for c in g.comments(parent) if c["body"].strip() == "/nexkit split"), None)
+    split = next((c for c in comments(parent) if c["body"].strip() == "/nexkit split"), None)
     replies = app_comments(parent, after=split["created_at"]) if split else []
     named = bool(replies) and all(f"#{n}" in replies[0]["body"] for n in parts)
     closed = issue["state"] == "closed" and issue.get("state_reason") == "completed"
