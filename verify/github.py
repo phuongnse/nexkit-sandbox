@@ -602,6 +602,10 @@ def main():
     ok = report(milestone, *check(milestone), stopped=stopped)
     if args.command in ("run", "watch"):
         failures.close_leftovers(milestone)
+    if args.command == "run" and not stopped:
+        import hand_split  # it imports this module too
+
+        ok = hand_split.report(hand_split.run()) and ok
     sys.exit(0 if ok and not stopped else 1)
 
 

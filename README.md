@@ -49,6 +49,7 @@ pins. It:
 | an issue on hold starts nothing | an issue with `on-hold` gets no run, no plan and no pull request |
 | an untrusted issue starts nothing | an issue that `untrusted.yml` opens as the Actions bot gets no run, no plan and no pull request |
 | checkouts fetch only what they read | no job of those runs fetched the `verify` branch or the tag `verify-decoy`, which a checkout of every ref would (phuongnse/nexkit#1198) |
+| hand split: parts a writer names | after the others, with no agent: a parent and two sub-issues in no milestone; the owner comments `/nexkit split`, NexKit replies with the parts, and closes the parent as completed when the owner closes both parts (phuongnse/nexkit#1277). `python3 verify/hand_split.py run` runs it alone |
 
 `python3 verify/github.py watch MILESTONE` watches a milestone that `run` started, such as after the script stopped, and `check MILESTONE` prints its table again.
 
