@@ -46,10 +46,13 @@ def comments(number):
     return g.api(f"issues/{number}/comments?per_page=100") or []
 
 
-def app_comments(number, after=None):
+def replies(number, after):
+    """The App's replies to a command on the issue since `after`: not its state comment, which
+    it writes on the same run, nor its comment that closes the parent."""
     return [
         c for c in comments(number)
-        if c["user"]["login"] == g.APP and (after is None or c["created_at"] >= after)
+        if c["user"]["login"] == g.APP and c["created_at"] >= after
+        and "nexkit:item-state" not in c["body"] and "nexkit:parent-closed" not in c["body"]
     ]
 
 
@@ -72,7 +75,7 @@ def run():
     parent = start()
     command = g.api(f"issues/{parent}/comments", "POST", {"body": "/nexkit split"})
     reply = wait("NexKit's reply to /nexkit split", 15,
-                 lambda: app_comments(parent, after=command["created_at"]))
+                 lambda: replies(parent, command["created_at"]))
     if reply:
         for part in sub_issues(parent):
             g.api(f"issues/{part['number']}", "PATCH",
@@ -87,13 +90,13 @@ def check(parent):
     issue = g.api(f"issues/{parent}")
     parts = [p["number"] for p in sub_issues(parent)]
     split = next((c for c in comments(parent) if c["body"].strip() == "/nexkit split"), None)
-    replies = app_comments(parent, after=split["created_at"]) if split else []
-    named = bool(replies) and all(f"#{n}" in replies[0]["body"] for n in parts)
+    answers = replies(parent, split["created_at"]) if split else []
+    named = bool(answers) and all(f"#{n}" in answers[0]["body"] for n in parts)
     closed = issue["state"] == "closed" and issue.get("state_reason") == "completed"
     by = (issue.get("closed_by") or {}).get("login")
     return [
         ("hand split: the reply names the parts", named,
-         f"#{parent}: {'replied' if replies else 'no reply'}, parts {parts}"),
+         f"#{parent}: {'replied' if answers else 'no reply'}, parts {parts}"),
         ("hand split: NexKit closes the parent as completed", closed and by == g.APP,
          f"#{parent}: {issue['state']} ({issue.get('state_reason')}) by {by}"),
     ]
