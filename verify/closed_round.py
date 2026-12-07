@@ -6,6 +6,7 @@ round's agent runs, which must publish nothing.
 milestone of its own, for a run whose scenario missed its moment or failed.
 
   python3 verify/closed_round.py run [--hours 1]
+  python3 verify/closed_round.py check ISSUE
 
 Standard library only.
 """
@@ -38,13 +39,25 @@ def run(hours):
     })["number"]
     print(f"{datetime.now():%H:%M} milestone {milestone}: closed round #{number}", flush=True)
     f.close_while_implemented(number, hours)
+    ok = check(number, hours)
+    g.api(f"milestones/{milestone}", "PATCH", {"state": "closed"})
+    return ok
+
+
+def settled(number):
+    """Whether the issue is closed and every round on it has ended."""
+    rows = f.runs(number)
+    return (g.api(f"issues/{number}")["state"] == "closed" and bool(rows)
+            and all(r.get("status") != "running" for r in rows))
+
+
+def check(number, hours=1):
     deadline = time.time() + hours * 3600
-    while time.time() < deadline:
-        if g.api(f"issues/{number}")["state"] == "closed" and f.ended(f.runs(number)):
+    while not settled(number):
+        if time.time() > deadline:
+            print(f"#{number}: not done after {hours} hours")
             break
         time.sleep(g.POLL)
-    else:
-        print(f"#{number}: not done after {hours} hours")
     rows = f.runs(number)
     outcomes = [r.get("outcome") for r in rows if r.get("outcome")]
     branch = g.api(f"git/matching-refs/heads/nexkit/issue-{number}")
@@ -53,7 +66,6 @@ def run(hours):
     print(f"{'PASS' if ok else 'FAIL'}  an issue closed during its round publishes nothing  "
           f"#{number}: outcomes {outcomes or '-'}, pull request "
           f"{'none' if pull is None else 'opened'}, branch {'none' if not branch else 'pushed'}")
-    g.api(f"milestones/{milestone}", "PATCH", {"state": "closed"})
     return ok
 
 
@@ -62,8 +74,11 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run", help="Open the issue, close it while it is implemented, check it") \
         .add_argument("--hours", type=float, default=1)
+    sub.add_parser("check", help="Check an issue that `run` opened, once its rounds end") \
+        .add_argument("issue", type=int)
     args = parser.parse_args()
-    sys.exit(0 if run(args.hours) else 1)
+    ok = run(args.hours) if args.command == "run" else check(args.issue)
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
