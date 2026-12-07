@@ -19,6 +19,7 @@ The milestone's description names each scenario's issue or pull request, so `che
 import base64
 import json
 import re
+import threading
 import time
 from datetime import datetime
 
@@ -185,10 +186,42 @@ def start_failures(milestone):
 # --- Watch ----------------------------------------------------------------------------------
 
 
+# An implement round's agent may run for only a minute, so the closed scenario watches its
+# issue on its own, far more often than the loop that carries the other scenarios on.
+CLOSE_POLL = 5
+
+
+def close_while_implemented(number, hours):
+    """Closes issue `number` as soon as its implement round's agent runs, in a thread of its
+    own, and returns that thread. It stops once the issue is closed or a pull request opened,
+    which is too late."""
+
+    def watch():
+        deadline = time.time() + hours * 3600
+        while time.time() < deadline:
+            try:
+                if g.api(f"issues/{number}")["state"] != "open" or g.pull_of(number):
+                    return
+                if g.implementing(number):
+                    g.api(f"issues/{number}", "PATCH",
+                          {"state": "closed", "state_reason": "not_planned"})
+                    print(f"{datetime.now():%H:%M} #{number} closed while it is implemented",
+                          flush=True)
+                    return
+            except Exception as exc:  # a transient API error: look again
+                print(f"{datetime.now():%H:%M} #{number}: {exc}", flush=True)
+            time.sleep(CLOSE_POLL)
+
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    return thread
+
+
 def watch_failures(milestone, hours):
     """Carries the scenarios on and waits until each reached its end."""
     numbers = start_failures(milestone)
     person, closed = numbers["person"], numbers["closed"]
+    close_while_implemented(closed, hours)
     deadline = time.time() + hours * 3600
     settled_at = None
     while time.time() < deadline:
@@ -201,9 +234,6 @@ def watch_failures(milestone, hours):
             print(f"{datetime.now():%H:%M} #{person}: pushed {head[:7]}, reviewed again",
                   flush=True)
         issue = g.api(f"issues/{closed}")
-        if issue["state"] == "open" and g.implementing(closed):
-            g.api(f"issues/{closed}", "PATCH", {"state": "closed", "state_reason": "not_planned"})
-            print(f"{datetime.now():%H:%M} #{closed} closed while it is implemented", flush=True)
         done = [
             len(reviews) == 2 and len(rounds) >= 2,
             mentioned(numbers["protected"]),
