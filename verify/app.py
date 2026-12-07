@@ -178,8 +178,14 @@ class Engine:
     """`nexkit-engine serve` from the candidate's checkout, reached over HTTP."""
 
     def __init__(self, kit):
+        # cli/ from NexKit 7.2.0, bin/ before it.
+        program = next(
+            (kit / folder / "nexkit-engine" for folder in ("cli", "bin")
+             if (kit / folder / "nexkit-engine").is_file()),
+            kit / "cli" / "nexkit-engine",
+        )
         self.process = subprocess.Popen(
-            [sys.executable, str(kit / "bin" / "nexkit-engine"), "serve", "--port", "0"],
+            [sys.executable, str(program), "serve", "--port", "0"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
         )
         line = self.process.stdout.readline()
