@@ -33,3 +33,4 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 - `mean_of_cubes(values)` - the mean of the cubes of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `mean_of_seventh_powers(values)` - the mean of the seventh powers of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `mean_of_eighth_powers(values)` - the mean of the eighth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
+- `mean_of_ninth_powers(values)` - the mean of the ninth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
