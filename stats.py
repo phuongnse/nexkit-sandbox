@@ -233,3 +233,11 @@ def median_absolute_deviation(values):
         raise TypeError("median_absolute_deviation() values must be numbers, not str")
     m = median(values)
     return median([abs(v - m) for v in values])
+
+
+def sum_of_fourth_powers(values):
+    """Return the sum of the fourth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_fourth_powers(): empty")
+    return sum(v ** 4 for v in values)
