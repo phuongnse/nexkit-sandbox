@@ -365,6 +365,11 @@ class StatsTests(unittest.TestCase):
         self.assertAlmostEqual(result, 0.000000005, places=15)
         self.assertNotEqual(result, round(result, 6))
 
+    def test_median_absolute_deviation_string_raises_type_error(self):
+        for values in (["a", "b", "c"], [1, "a"], ["a"]):
+            with self.assertRaises(TypeError):
+                median_absolute_deviation(values)
+
     def test_mean_of_fourth_powers_values(self):
         self.assertAlmostEqual(mean_of_fourth_powers([1, 2, 3]), 98 / 3)
         self.assertAlmostEqual(mean_of_fourth_powers([-2, 2]), 16)
