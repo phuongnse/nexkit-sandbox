@@ -411,6 +411,11 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             median_absolute_deviation(v for v in [])
 
+    def test_median_absolute_deviation_string(self):
+        for values in (["a", "b"], ["a"], [1, "a", 3]):
+            with self.assertRaises(TypeError):
+                median_absolute_deviation(values)
+
     def test_sum_of_cubes(self):
         self.assertEqual(sum_of_cubes([1, 2, 3]), 36)
 
