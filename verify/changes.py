@@ -7,7 +7,7 @@ in as the owner, a writer, at fixed points (phuongnse/nexkit#1359):
 - *Median absolute deviation* asks a question with no recommended option, so its plan waits
   for a person. The owner answers by editing the issue's text, which plans the issue again. As
   soon as its pull request opens, the owner comments a new requirement on the issue and ticks a
-  box of the plan; as soon as a round pushes after that, the owner asks a question on the pull
+  box of the plan; as soon as the round that carries it begins, the owner asks a question on the pull
   request that asks for no change. Both reach NexKit before the merge.
 - *Sums of cubes, fourth and fifth powers* asks for a split into three parts. Once autopilot has
   filed them, the owner edits the issue: one part changes and one is no longer needed. The
@@ -250,11 +250,21 @@ def tick(number):
     return None
 
 
+def carrying(pull):
+    """True once the fix round that autopilot starts to carry a change on has begun on the pull
+    request. A question asked before it would ride on that round with the requirement."""
+    return any(
+        kind == "run" and r.get("trigger") == "fix (autopilot)"
+        for kind, r, _ in g.markers(comments(pull))
+    )
+
+
 def while_open(number, hours):
     """In a thread of its own, steps in while the changed issue's pull request is open: as soon
     as it opens, the owner comments a new requirement on the issue and ticks a box of the plan;
-    as soon as a round pushes a new head after that, the owner asks a question that asks for no
-    change on the pull request. Both must reach NexKit before the merge."""
+    as soon as the round that carries it has begun, the owner asks a question that asks for no
+    change on the pull request, which the next round must find asks for none. Both must reach
+    NexKit before the merge, which waits for a round that carries each change."""
 
     def watch():
         deadline = time.time() + hours * 3600
@@ -273,7 +283,7 @@ def while_open(number, hours):
                             f"#{pull['number']} is open on {head[:7]}")
                         if tick(number):
                             log(f"#{number}: the owner ticked a box of the plan")
-                    elif head and pull["head"]["sha"] != head and not own(
+                    elif head and carrying(pull["number"]) and not own(
                         comments(pull["number"]), NO_CHANGE
                     ):
                         g.api(f"issues/{pull['number']}/comments", "POST", {"body": NO_CHANGE})
