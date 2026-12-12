@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -293,9 +294,15 @@ def push_seventh(issue):
 # --- Start and watch ------------------------------------------------------------------------
 
 
-def start():
+def start(shared=None):
+    """Opens the scenarios' issues in a new milestone, or in `shared`, an open milestone whose
+    other issues autopilot carries at the same time: autopilot works one milestone at a time,
+    so scenarios in one milestone run side by side. `verify changes` resets the baseline of a
+    shared milestone."""
     busy = []
     for m in api("milestones?state=open") or []:
+        if m["number"] == shared:
+            continue
         issues = milestone_issues(m["number"])
         if m["title"].startswith("verify github "):
             # What a run that stopped left open, such as its failure scenarios' issues.
@@ -312,9 +319,12 @@ def start():
     if busy:
         raise SystemExit(f"open issues in an open milestone would come first: {busy}")
     print(f"ruleset: {ensure_ruleset()}, decoy tag: {ensure_decoy()}")
-    print(f"baseline: {'pushed' if reset_to_baseline() else 'main already holds it'}")
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
-    milestone = api("milestones", "POST", {"title": f"verify github {stamp}"})["number"]
+    if shared is None:
+        print(f"baseline: {'pushed' if reset_to_baseline() else 'main already holds it'}")
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+        milestone = api("milestones", "POST", {"title": f"verify github {stamp}"})["number"]
+    else:
+        milestone = shared
     split = api("issues", "POST", {
         "title": SPLIT_TITLE, "body": SPLIT_BODY, "milestone": milestone,
     })
@@ -384,7 +394,13 @@ def watch(milestone, nexkit, hours, quiet_minutes):
     )
     last_seen, last_change = None, time.time()
     while time.time() < deadline:
-        issues = milestone_issues(milestone)
+        # Its own issues only: the split, its parts and the `__all__` issue, since other
+        # scenarios may share the milestone.
+        parts = {p["number"] for p in api(f"issues/{split['number']}/sub_issues") or []}
+        issues = [
+            i for i in milestone_issues(milestone)
+            if i["number"] in parts | {split["number"], late["number"]}
+        ]
         pulls = [pull_of(i["number"]) for i in issues]
         numbers = {i["number"] for i in issues} | {p["number"] for p in pulls if p}
         seen = [(i["number"], i["state"], i["comments"], i["updated_at"]) for i in issues]
@@ -420,7 +436,10 @@ def watch_blocked(milestone, hours, quiet_minutes):
     number = blocked_issue(milestone)
     if number is None:
         number = api("issues", "POST", {"title": BLOCKED_TITLE, "body": BLOCKED_BODY})["number"]
-        api(f"milestones/{milestone}", "PATCH", {"description": BLOCKED_NOTE.format(number)})
+        description = api(f"milestones/{milestone}")["description"] or ""
+        api(f"milestones/{milestone}", "PATCH", {
+            "description": f"{description}\n{BLOCKED_NOTE.format(number)}".strip(),
+        })
         api(f"issues/{number}/comments", "POST", {"body": "/nexkit go"})
         print(f"{datetime.now():%H:%M} #{number} (blocked round): /nexkit go", flush=True)
     deadline = time.time() + hours * 3600
@@ -597,6 +616,8 @@ def main():
     resume.add_argument("milestone", type=int)
     again = sub.add_parser("check", help="Check a milestone's scenarios")
     again.add_argument("milestone", type=int)
+    run.add_argument("--milestone", type=int,
+                     help="An open milestone to share, whose issues autopilot carries too")
     for command in (run, resume):
         command.add_argument("--nexkit", help="A nexkit program: stops early when work waits "
                              "for a person")
@@ -606,21 +627,41 @@ def main():
     import failures  # it imports this module, so only once both are loaded
 
     stopped = None
-    milestone = start() if args.command == "run" else args.milestone
+    milestone = start(args.milestone) if args.command == "run" else args.milestone
+    hand = {}
+    if args.command == "run":
+        import hand_split  # it imports this module too
+
+        # The hand split runs no agent and stays outside every milestone, so it runs beside
+        # the rest.
+        hand_thread = threading.Thread(
+            target=lambda: hand.setdefault("parent", hand_split.run()), daemon=True)
+        hand_thread.start()
     if args.command in ("run", "watch"):
+        # The blocked round runs on a command, outside autopilot, so it runs beside the rest.
+        blocked = {}
+        thread = threading.Thread(target=lambda: blocked.setdefault(
+            "outcome", watch_blocked(milestone, args.hours, args.quiet_minutes)), daemon=True)
+        thread.start()
         outcome = watch(milestone, args.nexkit, args.hours, args.quiet_minutes)
+        thread.join()
         if outcome == "done":
-            outcome = watch_blocked(milestone, args.hours, args.quiet_minutes)
+            outcome = blocked.get("outcome", "the blocked round stopped")
+        # The failure scenarios leave issues open in wave 0, which would hold the `last`
+        # issue for ever, so they start once it is closed.
         if outcome == "done":
             outcome = failures.watch_failures(milestone, args.hours)
         stopped = None if outcome == "done" else outcome
     ok = report(milestone, *check(milestone), stopped=stopped)
     if args.command in ("run", "watch"):
         failures.close_leftovers(milestone)
-    if args.command == "run" and not stopped:
-        import hand_split  # it imports this module too
-
-        ok = hand_split.report(hand_split.run()) and ok
+    if args.command == "run":
+        hand_thread.join()
+        if "parent" in hand:
+            ok = hand_split.report(hand["parent"]) and ok
+        else:
+            print("FAIL  hand split  it stopped before its parent was filed")
+            ok = False
     sys.exit(0 if ok and not stopped else 1)
 
 

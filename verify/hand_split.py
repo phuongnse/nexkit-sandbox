@@ -10,7 +10,7 @@ parent always waited for a person.
   python3 verify/hand_split.py run     # open, comment, close, check
   python3 verify/hand_split.py check PARENT
 
-`python3 verify/github.py run` runs it too, after its other scenarios.
+`python3 verify/github.py run` runs it too, beside its other scenarios.
 Standard library only.
 """
 
