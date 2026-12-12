@@ -347,7 +347,9 @@ def watch(milestone, hours):
             if line:
                 log(line)
                 last_change = time.time()
-        issues = g.milestone_issues(milestone)
+        # Its own issues only: other scenarios may share the milestone.
+        own_issues = {mad, split} | {p["number"] for p in sub_issues(split)}
+        issues = [i for i in g.milestone_issues(milestone) if i["number"] in own_issues]
         seen = sorted((i["number"], i["state"], i["comments"], i["updated_at"]) for i in issues)
         if seen != last_seen:
             last_seen, last_change = seen, time.time()
