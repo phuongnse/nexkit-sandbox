@@ -33,4 +33,5 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 - `mean_of_sixth_powers(values)` - the mean of the sixth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `mean_of_fifth_powers(values)` - the mean of the fifth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `mean_of_eighth_powers(values)` - the mean of the eighth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
+- `median_absolute_deviation(values)` - the median of the absolute differences from the median (any iterable). Raises `ValueError` if `values` is empty.
 - `sum_of_fourth_powers(values)` - the sum of the fourth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
