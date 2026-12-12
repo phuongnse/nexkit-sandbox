@@ -395,6 +395,18 @@ def check(milestone):
            f"#{mad}: requirement {'commented' if required else 'not commented'}, before the "
            f"merge: {before}, {len(fixes)} fix rounds after it, criteria revised: {revised}, "
            f"👀: {bool(eyes)}")
+    carries = [
+        r for r, c in done
+        if required and c["created_at"] > required["created_at"]
+        and r.get("trigger") == "fix (autopilot)" and r.get("outcome") != "no_change_asked"
+    ]
+    failed = [f"round {r.get('round')} {r.get('outcome')}" for r, c in done
+              if r.get("status") == "failure"]
+    outcomes = ", ".join(str(r.get("outcome")) for r in carries) or "-"
+    result("each change is carried by one round, and no round fails",
+           len(carries) == 1 and not failed,
+           f"#{pull['number'] if pull else '-'}: {len(carries)} autopilot fix rounds carried "
+           f"a change ({outcomes}); failed rounds: {', '.join(failed) or 'none'}")
     question = own(pull_said, NO_CHANGE)
     no_change = [r for r, c in done if r.get("outcome") == "no_change_asked"]
     result("a comment that asks for no change starts no fix agent",
