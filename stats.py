@@ -30,6 +30,7 @@ __all__ = [
     "mean_of_fourth_powers",
     "mean_of_seventh_powers",
     "mean_absolute_deviation",
+    "sum_of_cubes",
 ]
 
 
@@ -260,3 +261,13 @@ def mean_absolute_deviation(values):
         raise ValueError("mean_absolute_deviation() arg is an empty sequence")
     m = mean(values)
     return sum(abs(v - m) for v in values) / len(values)
+
+
+def sum_of_cubes(values):
+    """Return the sum of the cubes of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_cubes() arg is an empty sequence")
+    if any(isinstance(v, bool) for v in values):
+        raise TypeError("sum_of_cubes() does not accept bool values")
+    return sum(v ** 3 for v in values)
