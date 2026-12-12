@@ -131,10 +131,15 @@ SEVENTH_MESSAGE = "verify: mean_of_seventh_powers lands on main while #{} is imp
 
 def gh(*args, data=None, check=True):
     """Run the GitHub CLI; returns its output."""
-    done = subprocess.run(
-        ["gh", *args], input=json.dumps(data) if data is not None else None,
-        capture_output=True, text=True,
-    )
+    for wait in (10, 30, 60, None):
+        done = subprocess.run(
+            ["gh", *args], input=json.dumps(data) if data is not None else None,
+            capture_output=True, text=True,
+        )
+        # GitHub's 5xx is transient: ask again after a wait.
+        if not (done.returncode and re.search(r"HTTP 5\d\d", done.stderr)) or wait is None:
+            break
+        time.sleep(wait)
     if check and done.returncode:
         raise SystemExit(f"gh {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout
