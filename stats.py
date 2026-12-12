@@ -222,3 +222,12 @@ def mean_of_seventh_powers(values):
     if not values:
         raise ValueError("mean_of_seventh_powers(): empty")
     return sum(v ** 7 for v in values) / len(values)
+
+
+def mean_absolute_deviation(values):
+    """Return the mean of the absolute differences from the mean."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_absolute_deviation() arg is an empty sequence")
+    m = mean(values)
+    return sum(abs(v - m) for v in values) / len(values)
