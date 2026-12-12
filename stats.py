@@ -30,6 +30,7 @@ __all__ = [
     "mean_of_fourth_powers",
     "mean_of_seventh_powers",
     "mean_absolute_deviation",
+    "sum_of_fourth_powers",
 ]
 
 
