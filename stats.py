@@ -1,4 +1,4 @@
-"""Small statistics helpers."""
+"""Small statistics helpers, for the NexKit sandbox."""
 
 import math
 from collections import Counter
