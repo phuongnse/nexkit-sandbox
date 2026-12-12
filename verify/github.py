@@ -143,14 +143,24 @@ def gh(*args, data=None, check=True):
 def api(path, method="GET", data=None, paginate=False):
     args = ["api", "-X", method, path if path.startswith("/") else f"/repos/{REPO}/{path}"]
     if paginate:
-        args += ["--paginate", "--slurp"]
+        # Without --slurp, which an older gh lacks, the pages follow each other as JSON arrays.
+        args += ["--paginate"]
     if data is not None:
         args += ["--input", "-"]
     out = gh(*args, data=data)
     if not out.strip():
         return None
-    value = json.loads(out)
-    return [item for page in value for item in page] if paginate else value
+    if not paginate:
+        return json.loads(out)
+    items, decoder, at = [], json.JSONDecoder(), 0
+    while at < len(out):
+        while at < len(out) and out[at].isspace():
+            at += 1
+        if at == len(out):
+            break
+        page, at = decoder.raw_decode(out, at)
+        items += page
+    return items
 
 
 def markers(comments):
