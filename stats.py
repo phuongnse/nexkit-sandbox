@@ -3,39 +3,6 @@
 import math
 from collections import Counter
 
-__all__ = [
-    "mean",
-    "median",
-    "mode",
-    "spread",
-    "variance",
-    "midrange",
-    "stdev",
-    "coefficient_of_variation",
-    "sum_of_squares",
-    "harmonic_mean",
-    "geometric_mean",
-    "trimmed_mean",
-    "count_above",
-    "percentile",
-    "describe",
-    "root_mean_square",
-    "contraharmonic_mean",
-    "lehmer_mean",
-    "cubic_mean",
-    "mean_of_squares",
-    "quartic_mean",
-    "power_mean",
-    "mean_of_cubes",
-    "sum_of_cubes",
-    "mean_of_fourth_powers",
-    "mean_of_fifth_powers",
-    "mean_of_eighth_powers",
-    "median_absolute_deviation",
-    "mean_of_sixth_powers",
-    "sum_of_fourth_powers",
-]
-
 
 def mean(values):
     total = 0
@@ -241,62 +208,9 @@ def mean_of_cubes(values):
     return sum(v ** 3 for v in values) / len(values)
 
 
-def sum_of_cubes(values):
-    """Return the sum of the cubes of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_cubes(): empty")
-    if any(isinstance(v, bool) for v in values):
-        raise TypeError("sum_of_cubes(): bool value not allowed")
-    return sum(v ** 3 for v in values)
-
-
 def mean_of_fourth_powers(values):
     """Return the mean of the fourth powers of the values."""
     values = list(values)
     if not values:
         raise ValueError("mean_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values) / len(values)
-
-
-def mean_of_fifth_powers(values):
-    """Return the mean of the fifth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("mean_of_fifth_powers(): empty")
-    return sum(v ** 5 for v in values) / len(values)
-
-
-def mean_of_eighth_powers(values):
-    """Return the mean of the eighth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("mean_of_eighth_powers(): empty")
-    return sum(v ** 8 for v in values) / len(values)
-
-
-def median_absolute_deviation(values):
-    """Return the median of the absolute differences from the median."""
-    values = list(values)
-    if not values:
-        raise ValueError("median_absolute_deviation() arg is an empty sequence")
-    if any(isinstance(v, str) for v in values):
-        raise TypeError("median_absolute_deviation() values must be numbers, not str")
-    m = median(values)
-    return median([abs(v - m) for v in values])
-
-
-def mean_of_sixth_powers(values):
-    """Return the mean of the sixth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("mean_of_sixth_powers(): empty")
-    return sum(v ** 6 for v in values) / len(values)
-
-
-def sum_of_fourth_powers(values):
-    """Return the sum of the fourth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_fourth_powers(): empty")
-    return sum(v ** 4 for v in values)
