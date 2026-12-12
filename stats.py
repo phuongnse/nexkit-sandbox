@@ -230,3 +230,12 @@ def sum_of_fourth_powers(values):
     if not values:
         raise ValueError("sum_of_fourth_powers() arg is an empty sequence")
     return sum(v ** 4 for v in values)
+
+
+def mean_absolute_deviation(values):
+    """Return the mean of the absolute differences from the mean."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_absolute_deviation() arg is an empty sequence")
+    m = mean(values)
+    return sum(abs(v - m) for v in values) / len(values)

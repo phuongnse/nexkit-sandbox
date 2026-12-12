@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_absolute_deviation, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -368,6 +368,24 @@ class StatsTests(unittest.TestCase):
             sum_of_fourth_powers([])
         with self.assertRaises(ValueError):
             sum_of_fourth_powers(x for x in [])
+
+    def test_mean_absolute_deviation(self):
+        self.assertEqual(mean_absolute_deviation([1, 2, 3, 4]), 1.0)
+
+    def test_mean_absolute_deviation_single(self):
+        self.assertEqual(mean_absolute_deviation([5]), 0)
+
+    def test_mean_absolute_deviation_generator(self):
+        self.assertEqual(mean_absolute_deviation(v for v in [1, 2, 3, 4]), mean_absolute_deviation([1, 2, 3, 4]))
+
+    def test_mean_absolute_deviation_negative(self):
+        self.assertAlmostEqual(mean_absolute_deviation([-3, -1, 1, 3]), 2.0)
+
+    def test_mean_absolute_deviation_empty(self):
+        with self.assertRaises(ValueError):
+            mean_absolute_deviation([])
+        with self.assertRaises(ValueError):
+            mean_absolute_deviation(v for v in [])
 
 
 if __name__ == "__main__":
