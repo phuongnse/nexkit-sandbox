@@ -172,9 +172,14 @@ def edited_at(number):
 # --- Start ----------------------------------------------------------------------------------
 
 
-def start():
+def start(milestone=None):
+    """Open the two issues in a new milestone, or in `milestone`, an open one whose other
+    issues autopilot carries at the same time: autopilot works one milestone at a time."""
     for m in g.api("milestones?state=open") or []:
-        open_issues = [i for i in g.milestone_issues(m["number"]) if i["state"] == "open"]
+        if m["number"] == milestone:
+            continue
+        issues = g.milestone_issues(m["number"])
+        open_issues = [i for i in issues if i["state"] == "open"]
         if m["title"].startswith(TITLE):
             for i in open_issues:
                 g.api(f"issues/{i['number']}", "PATCH",
@@ -183,15 +188,20 @@ def start():
         elif open_issues:
             raise SystemExit(f"open issues in milestone {m['title']} would come first: "
                              + ", ".join(f"#{i['number']}" for i in open_issues))
+        elif issues:
+            # Autopilot stays on a milestone whose issues are all closed until it closes.
+            g.api(f"milestones/{m['number']}", "PATCH", {"state": "closed"})
     print(f"baseline: {'pushed' if g.reset_to_baseline() else 'main already holds it'}")
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
-    milestone = g.api("milestones", "POST", {"title": f"{TITLE}{stamp}"})["number"]
+    if milestone is None:
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+        milestone = g.api("milestones", "POST", {"title": f"{TITLE}{stamp}"})["number"]
     mad = g.api("issues", "POST", {"title": MAD_TITLE, "body": MAD_BODY, "milestone": milestone})
     split = g.api("issues", "POST", {
         "title": SPLIT_TITLE, "body": SPLIT_BODY, "milestone": milestone,
     })
-    g.api(f"milestones/{milestone}", "PATCH",
-          {"description": f"changes: #{mad['number']}, #{split['number']}"})
+    description = g.api(f"milestones/{milestone}")["description"] or ""
+    g.api(f"milestones/{milestone}", "PATCH", {"description": NOTE.sub("", description).strip()
+          + f"\nchanges: #{mad['number']}, #{split['number']}"})
     log(f"milestone {milestone}: #{mad['number']} (changes), #{split['number']} (revised split)")
     return milestone
 
@@ -452,10 +462,12 @@ def main():
     resume.add_argument("milestone", type=int)
     again = sub.add_parser("check", help="Check a milestone's scenarios")
     again.add_argument("milestone", type=int)
+    run.add_argument("--milestone", type=int,
+                     help="An open milestone to share, whose issues autopilot carries too")
     for command in (run, resume):
         command.add_argument("--hours", type=float, default=3)
     args = parser.parse_args()
-    milestone = start() if args.command == "run" else args.milestone
+    milestone = start(args.milestone) if args.command == "run" else args.milestone
     stopped = None
     if args.command in ("run", "watch"):
         outcome = watch(milestone, args.hours)
