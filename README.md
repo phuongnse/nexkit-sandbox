@@ -59,27 +59,31 @@ It costs about 16 agent sessions and an hour and a half.
 
 It checks that NexKit follows a writer's changes, at the release that `.github/workflows/nexkit.yml`
 on `main` pins (phuongnse/nexkit#1359). That workflow must pass edits of plan comments, as
-`nexkit init` writes it from 7.3.0. It resets the project to `verify/baseline/`, opens a milestone
-`verify changes <time>` with two issues, which autopilot carries, and steps in as the owner:
+`nexkit init` writes it from 7.3.0. It opens a milestone `verify changes <time>`, or shares an open
+one with `--milestone`, with two issues that autopilot carries, and steps in as the owner. A
+pull request merges within minutes of opening, so the owner's steps on it come from a watcher
+that looks every 5 seconds, between the opening and the merge.
 
 ```sh
-python3 verify/changes.py run       # watch MILESTONE and check MILESTONE as for verify github
+python3 verify/changes.py run [--milestone N]   # watch MILESTONE and check MILESTONE as for verify github
 ```
 
 | Scenario | Passes when |
 |---|---|
-| an edit of the issue plans it again | *Mean absolute deviation*'s plan asks a question with no recommended option; the owner answers by editing the issue, and a later plan, under *Since the last plan*, asks nothing; its run comment's **Why:** names the edit |
-| a comment that asks for no change starts no fix agent | while the pull request waits for the owner, the owner asks a question on it: the round ends as `no_change_asked` |
-| a new requirement on the issue is carried onto the pull request | the owner comments a new requirement on the issue: NexKit adds 👀, a fix round carries it on, and the plan's criteria name it |
+| an edit of the issue plans it again | *Median absolute deviation*'s plan asks a question with no recommended option; the owner answers by editing the issue, and a later plan, under *Since the last plan*, asks nothing; its run comment's **Why:** names the edit |
+| a change while the pull request is open is carried on before the merge | as soon as the pull request opens, the owner comments a new requirement on the issue: NexKit adds 👀, holds the merge, a fix round carries it on, and the plan's criteria name it |
+| a comment that asks for no change starts no fix agent | as soon as that round pushes, the owner asks a question on the pull request: a round ends as `no_change_asked` |
 | the App ticks the criteria the review verified | the latest plan comment has a ticked criterion |
-| a writer's tick of the unverified criterion merges | the owner ticks the criterion that only the owner can check, in the plan comment: the pull request merges, and its round names who confirmed |
+| a writer's tick leaves the plan NexKit's, and the item goes on | the owner ticks a box of the plan while the pull request is open: the edit history holds it, nobody is asked to act, and the pull request merges |
 | every run comment says why it started | each run comment of the issue and its pull request has a **Why:** line |
 | an edit of a split issue plans it again | *Sums of cubes, fourth and fifth powers* is split into three parts; the owner then edits it, and it is planned again |
 | a changed part follows the change | the part of `sum_of_cubes` is rewritten by the App, and is planned again or gets a fix round after it |
 | a dropped part closes, or waits for a person while its work is under way | the part of `sum_of_fifth_powers` closes as not planned: by the App, or by the owner after NexKit asked for a person |
 | the kept parts merge and the parent closes | the two other parts merge, and the split issue closes as completed |
 
-It costs about 25 agent sessions and an hour and a half.
+A writer's tick that merges a pull request needs a criterion that the review cannot verify, and
+the plan prompt keeps such criteria out, so no scenario reaches that merge: its tests are NexKit's
+own. It costs about 20 agent sessions and under an hour.
 
 ## `verify app`
 

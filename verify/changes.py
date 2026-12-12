@@ -27,6 +27,7 @@ import argparse
 import json
 import re
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -34,45 +35,41 @@ import github as g
 
 TITLE = "verify changes "
 NOTE = re.compile(r"changes: #(\d+), #(\d+)")
+OPEN_NOTE = re.compile(r"open: #(\d+)")
 PLAN = "<!-- nexkit:plan -->"
 MENTION = "a person is needed"
 QUIET_MINUTES = 45
 
 # --- The changed issue ----------------------------------------------------------------------
 
-OWNER_CRITERION = (
-    "The owner has read the README line for mean_absolute_deviation and agrees with its wording."
-)
-MAD_TITLE = "Mean absolute deviation"
-MAD_TEXT = """\
-Add `mean_absolute_deviation(values)` to `stats.py`: the mean of the absolute differences \
-between each value and the mean of the values (any iterable). Raise `ValueError` if `values` is \
-empty. Add unit tests in `tests/test_stats.py` and a one-line entry in the README's list of \
-functions.
-
-The plan's acceptance criteria include this one, word for word: "{criterion}" Only the owner \
-can check it, since it is the owner's own judgement: no review can verify it.
+MED_TITLE = "Median absolute deviation"
+MED_TEXT = """\
+Add `median_absolute_deviation(values)` to `stats.py`: the median of the absolute differences \
+between each value and the median of the values (any iterable), using `median`. Raise \
+`ValueError` if `values` is empty. Add unit tests in `tests/test_stats.py` and a one-line entry \
+in the README's list of functions.
 """
-MAD_QUESTION = """
+MED_QUESTION = """
 One decision is the owner's, and this text does not settle it: whether the result is rounded to \
 6 decimal places or returned exactly. Neither option is better than the other, and nothing in \
 the code or the docs prefers one. The plan asks it as a question with both options and \
 recommends neither: its recommended option is 0.
 """
-MAD_ANSWER = """
+MED_ANSWER = """
 The owner decided: the result is returned exactly, never rounded.
 """
-MAD_BODY = MAD_TEXT.format(criterion=OWNER_CRITERION) + MAD_QUESTION
-MAD_EDITED = MAD_TEXT.format(criterion=OWNER_CRITERION) + MAD_ANSWER
-NO_CHANGE = (
-    "A question only, nothing to change: does `mean_absolute_deviation` take a generator as well "
-    "as a list?"
-)
+MED_BODY = MED_TEXT + MED_QUESTION
+MED_EDITED = MED_TEXT + MED_ANSWER
 NEW_REQUIREMENT = (
-    "One more requirement: `mean_absolute_deviation` also raises `TypeError` when any value is a "
-    "string, with a unit test for it."
+    "One more requirement: `median_absolute_deviation` also raises `TypeError` when any value is "
+    "a string, with a unit test for it."
 )
-CONFIRMS = "a person confirms the criteria it could not verify"
+NO_CHANGE = (
+    "A question only, nothing to change: does `median_absolute_deviation` take a generator as "
+    "well as a list?"
+)
+# The owner steps in between a pull request's opening and its merge, which can be a minute.
+FAST_POLL = 5
 
 # --- The revised split ----------------------------------------------------------------------
 
@@ -169,6 +166,16 @@ def edited_at(number):
     return max((n["editedAt"] for n in nodes), default="")
 
 
+def plan_editors(comment_id):
+    """The logins that edited a comment, from its edit history."""
+    query = """query($id: ID!) { node(id: $id) { ... on IssueComment {
+      userContentEdits(first: 50) { nodes { editor { login } } } } } }"""
+    node = g.api(f"issues/comments/{comment_id}")["node_id"]
+    out = g.gh("api", "graphql", "-f", f"query={query}", "-f", f"id={node}")
+    nodes = json.loads(out)["data"]["node"]["userContentEdits"]["nodes"]
+    return {(n.get("editor") or {}).get("login") for n in nodes} - {None}
+
+
 # --- Start ----------------------------------------------------------------------------------
 
 
@@ -195,7 +202,7 @@ def start(milestone=None):
     if milestone is None:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
         milestone = g.api("milestones", "POST", {"title": f"{TITLE}{stamp}"})["number"]
-    mad = g.api("issues", "POST", {"title": MAD_TITLE, "body": MAD_BODY, "milestone": milestone})
+    mad = g.api("issues", "POST", {"title": MED_TITLE, "body": MED_BODY, "milestone": milestone})
     split = g.api("issues", "POST", {
         "title": SPLIT_TITLE, "body": SPLIT_BODY, "milestone": milestone,
     })
@@ -217,60 +224,70 @@ def scenario(milestone):
 
 
 def step_changes(number):
-    """Takes the next step of the owner on the changed issue, if its moment came. Returns a
-    line for the log, or None."""
+    """Answers the question of the changed issue's plan by editing the issue, once the plan
+    waits for a person. Returns a line for the log, or None."""
     issue = g.api(f"issues/{number}")
-    if issue["state"] != "open":
+    if issue["state"] != "open" or issue["body"].strip() == MED_EDITED.strip():
         return None
     said = comments(number)
-    if issue["body"].strip() != MAD_EDITED.strip():
-        latest = plans(said)
-        if latest and "### Questions" in latest[-1]["body"] and mentioned(said):
-            g.api(f"issues/{number}", "PATCH", {"body": MAD_EDITED})
-            return f"#{number}: the owner answered the question by editing the issue"
-        return None
-    pull = pull_of(number)
-    if not pull or pull["state"] != "open":
-        return None
-    head = pull["head"]["sha"]
-    waits = CONFIRMS in review_status(head)
-    pull_said = comments(pull["number"])
-    asked = own(pull_said, NO_CHANGE)
-    if not asked:
-        if waits:
-            g.api(f"issues/{pull['number']}/comments", "POST", {"body": NO_CHANGE})
-            return f"#{pull['number']}: the owner asked a question that asks for no change"
-        return None
-    answered = [r for r, c in rounds(pull_said) if c["created_at"] > asked["created_at"]]
-    required = own(said, NEW_REQUIREMENT)
-    if not required:
-        if answered and waits:
-            g.api(f"issues/{number}/comments", "POST", {"body": NEW_REQUIREMENT})
-            return f"#{number}: the owner commented a new requirement"
-        return None
-    carried = [
-        r for r, c in rounds(pull_said)
-        if c["created_at"] > required["created_at"] and r.get("action") == "fix"
-        and r.get("outcome") not in (None, "no_change_asked")
-    ]
-    # The review after the round that carried the requirement waits for the owner again.
-    reviewed = [r for r, c in rounds(pull_said)
-                if c["created_at"] > required["created_at"] and r.get("head") == head]
-    if not (carried and waits and reviewed):
-        return None
-    for plan in reversed(plans(said)):
+    latest = plans(said)
+    if latest and "### Questions" in latest[-1]["body"] and mentioned(said):
+        g.api(f"issues/{number}", "PATCH", {"body": MED_EDITED})
+        return f"#{number}: the owner answered the question by editing the issue"
+    return None
+
+
+def tick(number):
+    """Ticks the first open box of the latest plan comment, as a writer: an edit of its
+    checkboxes alone. Returns the comment's id, or None."""
+    for plan in reversed(plans(comments(number))):
         lines = plan["body"].split("\n")
-        box = next((i for i, line in enumerate(lines)
-                    if "mean_absolute_deviation and agrees" in line), None)
+        box = next((i for i, line in enumerate(lines) if line.lstrip().startswith("- [ ]")), None)
         if box is None:
             continue
-        if lines[box].lstrip().startswith("- [x]"):
-            return None
         lines[box] = lines[box].replace("- [ ]", "- [x]", 1)
         g.api(f"issues/comments/{plan['id']}", "PATCH", {"body": "\n".join(lines)})
-        return (f"#{number}: the owner ticked the criterion only the owner can check "
-                f"({len(carried)} fix rounds ran)")
+        return plan["id"]
     return None
+
+
+def while_open(number, hours):
+    """In a thread of its own, steps in while the changed issue's pull request is open: as soon
+    as it opens, the owner comments a new requirement on the issue and ticks a box of the plan;
+    as soon as a round pushes a new head after that, the owner asks a question that asks for no
+    change on the pull request. Both must reach NexKit before the merge."""
+
+    def watch():
+        deadline = time.time() + hours * 3600
+        head = None
+        while time.time() < deadline:
+            try:
+                if g.api(f"issues/{number}")["state"] != "open":
+                    return
+                pull = pull_of(number)
+                if pull and pull["state"] == "open":
+                    said = comments(number)
+                    if not own(said, NEW_REQUIREMENT):
+                        head = pull["head"]["sha"]
+                        g.api(f"issues/{number}/comments", "POST", {"body": NEW_REQUIREMENT})
+                        log(f"#{number}: the owner commented a new requirement while "
+                            f"#{pull['number']} is open on {head[:7]}")
+                        if tick(number):
+                            log(f"#{number}: the owner ticked a box of the plan")
+                    elif head and pull["head"]["sha"] != head and not own(
+                        comments(pull["number"]), NO_CHANGE
+                    ):
+                        g.api(f"issues/{pull['number']}/comments", "POST", {"body": NO_CHANGE})
+                        log(f"#{pull['number']}: the owner asked a question on "
+                            f"{pull['head']['sha'][:7]}")
+                        return
+            except SystemExit as exc:  # a transient API error: look again
+                log(f"#{number}: {exc}")
+            time.sleep(FAST_POLL)
+
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    return thread
 
 
 def rounds(said):
@@ -309,6 +326,7 @@ def step_split(number):
 
 def watch(milestone, hours):
     mad, split = scenario(milestone)
+    while_open(mad, hours)
     deadline = time.time() + hours * 3600
     last_seen, last_change = None, time.time()
     while time.time() < deadline:
@@ -359,41 +377,43 @@ def check(milestone):
            f"{len(after)} after the edit; Why lines naming the edit: {len(replanned_why)}")
     pull = pull_of(mad)
     pull_said = comments(pull["number"]) if pull else []
-    rows = runs(pull_said)
-    no_change = [r for r in rows if r.get("outcome") == "no_change_asked"]
-    question = own(pull_said, NO_CHANGE)
-    result("a comment that asks for no change starts no fix agent",
-           question and no_change and not any("implement" in str(r.get("agents")) for r in no_change),
-           f"#{pull['number'] if pull else '-'}: question "
-           f"{'asked' if question else 'not asked'}, {len(no_change)} rounds no_change_asked")
+    done = rounds(pull_said)
     required = own(said, NEW_REQUIREMENT)
     fixes = [
-        r for r, c in rounds(pull_said)
+        r for r, c in done
         if required and c["created_at"] > required["created_at"] and r.get("action") == "fix"
-        and r.get("outcome") not in (None, "no_change_asked")
+        and r.get("outcome") not in (None, "no_change_asked", "carry_on")
     ]
-    revised = issue_plans and "TypeError" in issue_plans[-1]["body"]
+    revised = bool(issue_plans) and "TypeError" in issue_plans[-1]["body"]
     eyes = required and any(
         r["content"] == "eyes" and r["user"]["login"] == g.APP
         for r in g.api(f"issues/comments/{required['id']}/reactions") or []
     )
-    result("a new requirement on the issue is carried onto the pull request",
-           required and fixes and revised and eyes,
-           f"#{mad}: requirement {'commented' if required else 'not commented'}, "
-           f"{len(fixes)} fix rounds, criteria revised: {bool(revised)}, 👀: {bool(eyes)}")
-    ticked_by_app = issue_plans and re.search(r"^\s*- \[x\]", issue_plans[-1]["body"], re.M)
+    merged_at = (pull or {}).get("merged_at") or ""
+    before = bool(required and merged_at and required["created_at"] < merged_at)
+    result("a change while the pull request is open is carried on before the merge",
+           before and fixes and revised and eyes,
+           f"#{mad}: requirement {'commented' if required else 'not commented'}, before the "
+           f"merge: {before}, {len(fixes)} fix rounds after it, criteria revised: {revised}, "
+           f"👀: {bool(eyes)}")
+    question = own(pull_said, NO_CHANGE)
+    no_change = [r for r, c in done if r.get("outcome") == "no_change_asked"]
+    result("a comment that asks for no change starts no fix agent",
+           question and no_change,
+           f"#{pull['number'] if pull else '-'}: question "
+           f"{'asked' if question else 'not asked'}"
+           f"{' before the merge' if question and merged_at and question['created_at'] < merged_at else ''}, "
+           f"{len(no_change)} rounds no_change_asked")
+    ticked_by_app = bool(issue_plans) and re.search(r"^\s*- \[x\]", issue_plans[-1]["body"], re.M)
     result("the App ticks the criteria the review verified", ticked_by_app,
            f"#{mad}: the latest plan has {'a' if ticked_by_app else 'no'} ticked criterion")
-    confirmed = any(
-        "confirmed the criteria the review could not verify" in c["body"]
-        for c in pull_said + said if c["user"]["login"] == g.APP
-    )
-    result("a writer's tick of the unverified criterion merges",
-           pull and pull.get("merged_at") and confirmed
-           and issue["state"] == "closed" and issue["state_reason"] == "completed",
-           f"#{mad}: pull request {'#' + str(pull['number']) if pull else '-'} "
-           f"{'merged' if pull and pull.get('merged_at') else 'not merged'}, "
-           f"the round names who confirmed: {confirmed}, issue {issue['state']}")
+    owner_edits = [p for p in issue_plans if plan_editors(p["id"]) - {g.APP.removesuffix("[bot]")}]
+    result("a writer's tick leaves the plan NexKit's, and the item goes on",
+           owner_edits and merged_at and issue["state_reason"] == "completed"
+           and after and not mentioned(said, after[0]["created_at"]),
+           f"#{mad}: plans the owner ticked: {len(owner_edits)}; pull request "
+           f"{'merged' if merged_at else 'not merged'}; asked a person after the plan: "
+           f"{mentioned(said, after[0]['created_at']) if after else '-'}")
     run_comments = [c for c in pull_said + said
                     if c["user"]["login"] == g.APP and "<!-- nexkit:run " in c["body"]]
     result("every run comment says why it started",
@@ -460,6 +480,9 @@ def main():
     run = sub.add_parser("run", help="Start the scenarios, watch them, check them")
     resume = sub.add_parser("watch", help="Watch a milestone that `run` started, then check it")
     resume.add_argument("milestone", type=int)
+    changed = sub.add_parser("changed", help="Open the changed issue again in a milestone, "
+                             "which `watch` then carries on")
+    changed.add_argument("milestone", type=int)
     again = sub.add_parser("check", help="Check a milestone's scenarios")
     again.add_argument("milestone", type=int)
     run.add_argument("--milestone", type=int,
@@ -467,6 +490,15 @@ def main():
     for command in (run, resume):
         command.add_argument("--hours", type=float, default=3)
     args = parser.parse_args()
+    if args.command == "changed":
+        _, split = scenario(args.milestone)
+        mad = g.api("issues", "POST", {"title": MED_TITLE, "body": MED_BODY,
+                                       "milestone": args.milestone})
+        description = g.api(f"milestones/{args.milestone}")["description"] or ""
+        g.api(f"milestones/{args.milestone}", "PATCH", {"description": NOTE.sub(
+            f"changes: #{mad['number']}, #{split}", description)})
+        log(f"milestone {args.milestone}: #{mad['number']} (changes)")
+        return
     milestone = start(args.milestone) if args.command == "run" else args.milestone
     stopped = None
     if args.command in ("run", "watch"):
