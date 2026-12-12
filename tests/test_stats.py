@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, median_absolute_deviation, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -341,6 +341,29 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             mean_of_cubes([])
         self.assertEqual(str(ctx.exception), "mean_of_cubes(): empty")
+
+    def test_median_absolute_deviation_odd(self):
+        self.assertEqual(median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]), 1)
+
+    def test_median_absolute_deviation_even(self):
+        self.assertEqual(median_absolute_deviation([1, 2, 3, 4]), 1.0)
+
+    def test_median_absolute_deviation_single(self):
+        self.assertEqual(median_absolute_deviation([5]), 0)
+
+    def test_median_absolute_deviation_generator(self):
+        self.assertEqual(median_absolute_deviation(x for x in [1, 1, 2, 2, 4, 6, 9]), median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]))
+
+    def test_median_absolute_deviation_empty(self):
+        for values in ([], (x for x in [])):
+            with self.assertRaises(ValueError) as ctx:
+                median_absolute_deviation(values)
+            self.assertIn("empty", str(ctx.exception))
+
+    def test_median_absolute_deviation_not_rounded(self):
+        result = median_absolute_deviation([0, 0.00000001])
+        self.assertAlmostEqual(result, 0.000000005, places=15)
+        self.assertNotEqual(result, round(result, 6))
 
     def test_mean_of_fourth_powers_values(self):
         self.assertAlmostEqual(mean_of_fourth_powers([1, 2, 3]), 98 / 3)
