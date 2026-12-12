@@ -30,6 +30,7 @@ __all__ = [
     "mean_of_fourth_powers",
     "mean_of_seventh_powers",
     "mean_absolute_deviation",
+    "sum_of_fourth_powers",
     "sum_of_cubes",
 ]
 
@@ -252,6 +253,14 @@ def mean_of_seventh_powers(values):
     if not values:
         raise ValueError("mean_of_seventh_powers(): empty")
     return sum(v ** 7 for v in values) / len(values)
+
+
+def sum_of_fourth_powers(values):
+    """Return the sum of the fourth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_fourth_powers() arg is an empty sequence")
+    return sum(v ** 4 for v in values)
 
 
 def mean_absolute_deviation(values):

@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_absolute_deviation, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_absolute_deviation, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -353,6 +353,21 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             mean_of_fourth_powers([])
         self.assertEqual(str(ctx.exception), "mean_of_fourth_powers(): empty")
+
+    def test_sum_of_fourth_powers(self):
+        self.assertEqual(sum_of_fourth_powers([1, 2, 3]), 98)
+
+    def test_sum_of_fourth_powers_negative(self):
+        self.assertEqual(sum_of_fourth_powers([-2, 2]), 32)
+
+    def test_sum_of_fourth_powers_generator(self):
+        self.assertEqual(sum_of_fourth_powers(x for x in [1, 2, 3]), 98)
+
+    def test_sum_of_fourth_powers_empty(self):
+        with self.assertRaises(ValueError):
+            sum_of_fourth_powers([])
+        with self.assertRaises(ValueError):
+            sum_of_fourth_powers(x for x in [])
 
     def test_mean_absolute_deviation(self):
         self.assertEqual(mean_absolute_deviation([1, 2, 3, 4]), 1.0)
