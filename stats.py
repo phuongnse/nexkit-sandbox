@@ -3,37 +3,6 @@
 import math
 from collections import Counter
 
-__all__ = [
-    "mean",
-    "median",
-    "mode",
-    "spread",
-    "variance",
-    "midrange",
-    "stdev",
-    "coefficient_of_variation",
-    "sum_of_squares",
-    "harmonic_mean",
-    "geometric_mean",
-    "trimmed_mean",
-    "count_above",
-    "percentile",
-    "describe",
-    "root_mean_square",
-    "contraharmonic_mean",
-    "lehmer_mean",
-    "cubic_mean",
-    "mean_of_squares",
-    "quartic_mean",
-    "power_mean",
-    "mean_of_cubes",
-    "mean_of_fourth_powers",
-    "mean_of_seventh_powers",
-    "mean_absolute_deviation",
-    "sum_of_fourth_powers",
-    "sum_of_cubes",
-]
-
 
 def mean(values):
     total = 0
@@ -245,38 +214,3 @@ def mean_of_fourth_powers(values):
     if not values:
         raise ValueError("mean_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values) / len(values)
-
-
-def mean_of_seventh_powers(values):
-    """Return the mean of the seventh powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("mean_of_seventh_powers(): empty")
-    return sum(v ** 7 for v in values) / len(values)
-
-
-def sum_of_fourth_powers(values):
-    """Return the sum of the fourth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_fourth_powers() arg is an empty sequence")
-    return sum(v ** 4 for v in values)
-
-
-def mean_absolute_deviation(values):
-    """Return the mean of the absolute differences from the mean."""
-    values = list(values)
-    if not values:
-        raise ValueError("mean_absolute_deviation() arg is an empty sequence")
-    m = mean(values)
-    return sum(abs(v - m) for v in values) / len(values)
-
-
-def sum_of_cubes(values):
-    """Return the sum of the cubes of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_cubes() arg is an empty sequence")
-    if any(isinstance(v, bool) for v in values):
-        raise TypeError("sum_of_cubes() does not accept bool values")
-    return sum(v ** 3 for v in values)
