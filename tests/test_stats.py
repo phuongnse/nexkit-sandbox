@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_absolute_deviation, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_absolute_deviation, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, median_absolute_deviation, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -386,6 +386,35 @@ class StatsTests(unittest.TestCase):
             mean_absolute_deviation([])
         with self.assertRaises(ValueError):
             mean_absolute_deviation(v for v in [])
+
+    def test_median_absolute_deviation(self):
+        self.assertEqual(median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]), 1)
+
+    def test_median_absolute_deviation_even(self):
+        self.assertEqual(median_absolute_deviation([1, 2, 3, 4]), 1.0)
+
+    def test_median_absolute_deviation_single(self):
+        self.assertEqual(median_absolute_deviation([5]), 0)
+
+    def test_median_absolute_deviation_generator(self):
+        self.assertEqual(median_absolute_deviation(v for v in [1, 1, 2, 2, 4, 6, 9]), median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]))
+
+    def test_median_absolute_deviation_negative(self):
+        self.assertAlmostEqual(median_absolute_deviation([-3, -1, 1, 3]), 2.0)
+
+    def test_median_absolute_deviation_exact(self):
+        self.assertEqual(median_absolute_deviation([0, 1e-7, 2e-7]), 1e-7)
+
+    def test_median_absolute_deviation_empty(self):
+        with self.assertRaises(ValueError):
+            median_absolute_deviation([])
+        with self.assertRaises(ValueError):
+            median_absolute_deviation(v for v in [])
+
+    def test_median_absolute_deviation_string(self):
+        for values in (["a", "b"], ["a"], [1, "a", 3]):
+            with self.assertRaises(TypeError):
+                median_absolute_deviation(values)
 
     def test_sum_of_cubes(self):
         self.assertEqual(sum_of_cubes([1, 2, 3]), 36)
