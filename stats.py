@@ -208,6 +208,16 @@ def mean_of_cubes(values):
     return sum(v ** 3 for v in values) / len(values)
 
 
+def sum_of_cubes(values):
+    """Return the sum of the cubes of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_cubes(): empty")
+    if any(isinstance(v, bool) for v in values):
+        raise TypeError("sum_of_cubes(): bool value not allowed")
+    return sum(v ** 3 for v in values)
+
+
 def mean_of_fourth_powers(values):
     """Return the mean of the fourth powers of the values."""
     values = list(values)
