@@ -32,6 +32,7 @@ __all__ = [
     "mean_absolute_deviation",
     "sum_of_fourth_powers",
     "sum_of_cubes",
+    "median_absolute_deviation",
 ]
 
 
@@ -280,3 +281,12 @@ def sum_of_cubes(values):
     if any(isinstance(v, bool) for v in values):
         raise TypeError("sum_of_cubes() does not accept bool values")
     return sum(v ** 3 for v in values)
+
+
+def median_absolute_deviation(values):
+    """Return the median of the absolute differences from the median."""
+    values = list(values)
+    if not values:
+        raise ValueError("median_absolute_deviation() arg is an empty sequence")
+    m = median(values)
+    return median([abs(v - m) for v in values])
