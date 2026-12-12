@@ -4,12 +4,11 @@
 It opens a milestone `verify changes <time>` with two issues, which autopilot carries, and steps
 in as the owner, a writer, at fixed points (phuongnse/nexkit#1359):
 
-- *Mean absolute deviation* asks a question with no recommended option, so its plan waits for a
-  person. The owner answers by editing the issue's text, which plans the issue again. One of
-  its acceptance criteria only the owner can check, so its pull request waits for the owner to
-  confirm it. On that pull request the owner first asks a question that asks for no change, then
-  comments a new requirement on the issue, and at last ticks the criterion in the plan comment,
-  which merges the pull request.
+- *Median absolute deviation* asks a question with no recommended option, so its plan waits
+  for a person. The owner answers by editing the issue's text, which plans the issue again. As
+  soon as its pull request opens, the owner comments a new requirement on the issue and ticks a
+  box of the plan; as soon as a round pushes after that, the owner asks a question on the pull
+  request that asks for no change. Both reach NexKit before the merge.
 - *Sums of cubes, fourth and fifth powers* asks for a split into three parts. Once autopilot has
   filed them, the owner edits the issue: one part changes and one is no longer needed. The
   issue is planned again, its split is revised, and the parts follow it.
