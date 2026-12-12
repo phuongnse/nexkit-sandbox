@@ -242,6 +242,14 @@ def mean_of_eighth_powers(values):
     return sum(v ** 8 for v in values) / len(values)
 
 
+def mean_of_sixth_powers(values):
+    """Return the mean of the sixth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_of_sixth_powers(): empty")
+    return sum(v ** 6 for v in values) / len(values)
+
+
 def sum_of_fourth_powers(values):
     """Return the sum of the fourth powers of the values."""
     values = list(values)
