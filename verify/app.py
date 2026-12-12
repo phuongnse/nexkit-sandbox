@@ -212,6 +212,17 @@ class Engine:
         self.process.wait(timeout=10)
 
 
+def plain(value):
+    """A schema without the keys that only describe it: `$schema`, `$id`, and `x-since`, the
+    protocol's minor version of a field, which a strict validator such as Claude Code's
+    `--json-schema` refuses as an unknown keyword."""
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items() if k not in ("$schema", "$id", "x-since")}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    return value
+
+
 # --- Runners --------------------------------------------------------------------------------
 
 
@@ -553,9 +564,8 @@ class App:
             "policies": policies, "words": words, "texts": None,
         })["text"]
         self.log(item, "prompt", {"stage": stage, "text": prompt})
-        schema = json.loads((KIT / f"nexkit/protocol/v1/results/{stage}.schema.json")
-                            .read_text())
-        schema.pop("$schema", None), schema.pop("$id", None)
+        schema = plain(json.loads((KIT / f"nexkit/protocol/v1/results/{stage}.schema.json")
+                                  .read_text()))
         access = {"plan": "read", "review": "read"}.get(stage, "write")
         seconds = POLICIES[item]["budgets"][stage]["seconds"]
         if item == "R5" and stage == "plan" and not self.logged(item, "agent"):
