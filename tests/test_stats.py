@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_eighth_powers, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_eighth_powers, mean_of_fourth_powers, mean_of_squares, median, median_absolute_deviation, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -35,6 +35,26 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             mean(iter([]))
         self.assertIn("empty", str(ctx.exception))
+
+    def test_median_absolute_deviation_odd(self):
+        self.assertEqual(median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]), 1)
+
+    def test_median_absolute_deviation_even(self):
+        self.assertEqual(median_absolute_deviation([1, 2, 3, 4]), 1)
+
+    def test_median_absolute_deviation_generator(self):
+        self.assertEqual(median_absolute_deviation(x for x in [1, 1, 2, 2, 4, 6, 9]), 1)
+
+    def test_median_absolute_deviation_single(self):
+        self.assertEqual(median_absolute_deviation([5]), 0)
+
+    def test_median_absolute_deviation_empty(self):
+        with self.assertRaises(ValueError) as ctx:
+            median_absolute_deviation([])
+        self.assertIn("empty", str(ctx.exception))
+
+    def test_median_absolute_deviation_unrounded(self):
+        self.assertEqual(median_absolute_deviation([1, 2, 4, 8]), 1.5)
 
     def test_median_odd(self):
         self.assertEqual(median([3, 1, 2]), 2)

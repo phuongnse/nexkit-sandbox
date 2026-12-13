@@ -7,6 +7,7 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 
 - `mean(values)` - the average of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `median(values)` - the middle value, or the average of the two middle values. Raises `ValueError` if `values` is empty.
+- `median_absolute_deviation(values)` - the median of the absolute differences from the median (any iterable). Raises `ValueError` if `values` is empty.
 - `mode(values)` - the most common value; on a tie, the smallest of them. Raises `ValueError` if `values` is empty.
 - `spread(values)` - the largest value minus the smallest. Raises `ValueError` if `values` is empty.
 - `variance(values)` - population variance: the mean of the squared differences from the mean. Raises `ValueError` if `values` is empty.
