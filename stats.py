@@ -240,6 +240,15 @@ def mean_of_eighth_powers(values):
     return sum(v ** 8 for v in values) / len(values)
 
 
+def median_absolute_deviation(values):
+    """Return the median of the absolute differences from the median."""
+    values = list(values)
+    if not values:
+        raise ValueError("median_absolute_deviation() arg is an empty sequence")
+    m = median(values)
+    return median([abs(v - m) for v in values])
+
+
 def sum_of_fourth_powers(values):
     """Return the sum of the fourth powers of the values."""
     values = list(values)
