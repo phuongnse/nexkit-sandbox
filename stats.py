@@ -34,6 +34,7 @@ __all__ = [
     "mean_of_eighth_powers",
     "sum_of_fourth_powers",
     "sum_of_cubes",
+    "mean_of_seventh_powers",
 ]
 
 
