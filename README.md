@@ -31,3 +31,4 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 - `mean_of_cubes(values)` - the mean of the cubes of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `sum_of_fourth_powers(values)` - the sum of the fourth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `sum_of_cubes(values)` - the sum of the cubes of the values (any iterable). Raises `ValueError` if `values` is empty.
+- `sum_of_fifth_powers(values)` - the sum of the fifth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
