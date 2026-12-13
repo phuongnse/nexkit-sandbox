@@ -227,6 +227,14 @@ def mean_of_fourth_powers(values):
     return sum(v ** 4 for v in values) / len(values)
 
 
+def mean_of_fifth_powers(values):
+    """Return the mean of the fifth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_of_fifth_powers(): empty")
+    return sum(v ** 5 for v in values) / len(values)
+
+
 def mean_of_sixth_powers(values):
     """Return the mean of the sixth powers of the values."""
     values = list(values)
@@ -249,3 +257,13 @@ def sum_of_fourth_powers(values):
     if not values:
         raise ValueError("sum_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values)
+
+
+def sum_of_cubes(values):
+    """Return the sum of the cubes of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_cubes(): empty")
+    if any(isinstance(v, bool) for v in values):
+        raise TypeError("sum_of_cubes(): bool not allowed")
+    return sum(v ** 3 for v in values)
