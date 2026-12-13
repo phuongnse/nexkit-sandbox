@@ -299,6 +299,16 @@ def while_open(number, hours):
     return thread
 
 
+def asked_none(run, comment):
+    """True for a round that found its comments ask for no change. Its outcome is
+    `no_change_asked`, or what its merge or review that followed ended as, such as
+    `merge_refused`, so its comment says it too."""
+    return run.get("outcome") == "no_change_asked" or any(
+        words in comment["body"]
+        for words in ("The comment asked for no change", "found that the comment asks for no change")
+    )
+
+
 def rounds(said):
     """(run record, its comment) for each run comment that ended, oldest first."""
     return [
@@ -410,7 +420,7 @@ def check(milestone):
     carries = [
         r for r, c in done
         if required and c["created_at"] > required["created_at"]
-        and r.get("trigger") == "fix (autopilot)" and r.get("outcome") != "no_change_asked"
+        and r.get("trigger") == "fix (autopilot)" and not asked_none(r, c)
     ]
     failed = [f"round {r.get('round')} {r.get('outcome')}" for r, c in done
               if r.get("status") == "failure"]
@@ -420,7 +430,7 @@ def check(milestone):
            f"#{pull['number'] if pull else '-'}: {len(carries)} autopilot fix rounds carried "
            f"a change ({outcomes}); failed rounds: {', '.join(failed) or 'none'}")
     question = own(pull_said, NO_CHANGE)
-    no_change = [r for r, c in done if r.get("outcome") == "no_change_asked"]
+    no_change = [r for r, c in done if asked_none(r, c)]
     result("a comment that asks for no change starts no fix agent",
            question and no_change,
            f"#{pull['number'] if pull else '-'}: question "
