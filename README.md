@@ -35,3 +35,4 @@ Run the tests with `python3 -m unittest discover -s tests -v`.
 - `median_absolute_deviation(values)` - the median of the absolute differences from the median (any iterable). Raises `ValueError` if `values` is empty.
 - `sum_of_fourth_powers(values)` - the sum of the fourth powers of the values (any iterable). Raises `ValueError` if `values` is empty.
 - `sum_of_cubes(values)` - the sum of the cubes of the values (any iterable). Raises `ValueError` if `values` is empty and `TypeError` if any value is a `bool`.
+- `mean_of_seventh_powers(values)` - the mean of the seventh powers of the values (any iterable). Raises `ValueError` if `values` is empty.

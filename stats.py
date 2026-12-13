@@ -265,3 +265,11 @@ def sum_of_cubes(values):
     if any(isinstance(v, bool) for v in values):
         raise TypeError("sum_of_cubes(): bool values are not allowed")
     return sum(v ** 3 for v in values)
+
+
+def mean_of_seventh_powers(values):
+    """Return the mean of the seventh powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_of_seventh_powers(): empty")
+    return sum(v ** 7 for v in values) / len(values)
