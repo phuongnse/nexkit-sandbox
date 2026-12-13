@@ -214,27 +214,3 @@ def mean_of_fourth_powers(values):
     if not values:
         raise ValueError("mean_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values) / len(values)
-
-
-def sum_of_fourth_powers(values):
-    """Return the sum of the fourth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_fourth_powers(): empty")
-    return sum(v ** 4 for v in values)
-
-
-def sum_of_cubes(values):
-    """Return the sum of the cubes of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_cubes() arg is an empty sequence")
-    return sum(v ** 3 for v in values)
-
-
-def sum_of_fifth_powers(values):
-    """Return the sum of the fifth powers of the values."""
-    values = list(values)
-    if not values:
-        raise ValueError("sum_of_fifth_powers() arg is an empty sequence")
-    return sum(v ** 5 for v in values)
