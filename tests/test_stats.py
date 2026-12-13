@@ -53,6 +53,12 @@ class StatsTests(unittest.TestCase):
             median_absolute_deviation([])
         self.assertIn("empty", str(ctx.exception))
 
+    def test_median_absolute_deviation_string_values(self):
+        with self.assertRaises(TypeError):
+            median_absolute_deviation(['a', 'b', 'c'])
+        with self.assertRaises(TypeError):
+            median_absolute_deviation([1, 'a', 3])
+
     def test_median_absolute_deviation_unrounded(self):
         self.assertEqual(median_absolute_deviation([1, 2, 4, 8]), 1.5)
 
