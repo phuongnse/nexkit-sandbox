@@ -230,3 +230,13 @@ def sum_of_fourth_powers(values):
     if not values:
         raise ValueError("sum_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values)
+
+
+def sum_of_cubes(values):
+    """Return the sum of the cubes of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("sum_of_cubes(): empty")
+    if any(isinstance(v, bool) for v in values):
+        raise TypeError("sum_of_cubes(): bool not allowed")
+    return sum(v ** 3 for v in values)
