@@ -28,6 +28,7 @@ __all__ = [
     "power_mean",
     "mean_of_cubes",
     "mean_of_fourth_powers",
+    "mean_of_seventh_powers",
 ]
 
 
