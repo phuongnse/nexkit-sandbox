@@ -25,6 +25,17 @@ def median(values):
     return (ordered[mid - 1] + ordered[mid]) / 2
 
 
+def median_absolute_deviation(values):
+    """Return the median of the absolute differences from the median."""
+    values = list(values)
+    if not values:
+        raise ValueError("median_absolute_deviation() arg is an empty sequence")
+    if any(isinstance(v, str) for v in values):
+        raise TypeError("median_absolute_deviation() does not accept strings")
+    m = median(values)
+    return median([abs(v - m) for v in values])
+
+
 def mode(values):
     """Return the most common value; on a tie, return the smallest of them."""
     if not values:
