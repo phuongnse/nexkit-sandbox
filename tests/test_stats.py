@@ -386,6 +386,12 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             median_absolute_deviation(v for v in [])
 
+    def test_median_absolute_deviation_string_raises_type_error(self):
+        for values in (['a', 'b', 'c'], ['a', 'b'], ['a'], [1, 'a', 3], [1, 'a']):
+            with self.subTest(values=values):
+                with self.assertRaises(TypeError):
+                    median_absolute_deviation(values)
+
 
 if __name__ == "__main__":
     unittest.main()
