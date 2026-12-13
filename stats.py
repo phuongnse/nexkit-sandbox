@@ -214,3 +214,11 @@ def mean_of_fourth_powers(values):
     if not values:
         raise ValueError("mean_of_fourth_powers(): empty")
     return sum(v ** 4 for v in values) / len(values)
+
+
+def mean_of_eighth_powers(values):
+    """Return the mean of the eighth powers of the values."""
+    values = list(values)
+    if not values:
+        raise ValueError("mean_of_eighth_powers() arg is an empty sequence")
+    return sum(v ** 8 for v in values) / len(values)
