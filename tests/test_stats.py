@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -369,6 +369,28 @@ class StatsTests(unittest.TestCase):
             with self.assertRaises(ValueError) as ctx:
                 sum_of_fourth_powers(empty)
             self.assertEqual(str(ctx.exception), "sum_of_fourth_powers(): empty")
+
+    def test_sum_of_cubes_values(self):
+        self.assertEqual(sum_of_cubes([1, 2, 3]), 36)
+        self.assertEqual(sum_of_cubes([-2, 2]), 0)
+        self.assertEqual(sum_of_cubes([-1, -2]), -9)
+
+    def test_sum_of_cubes_generator(self):
+        self.assertEqual(sum_of_cubes(v for v in [1, 2, 3]), sum_of_cubes([1, 2, 3]))
+
+    def test_sum_of_cubes_single(self):
+        self.assertEqual(sum_of_cubes([2]), 8)
+
+    def test_sum_of_cubes_empty(self):
+        for empty in ([], iter([])):
+            with self.assertRaises(ValueError) as ctx:
+                sum_of_cubes(empty)
+            self.assertEqual(str(ctx.exception), "sum_of_cubes(): empty")
+
+    def test_sum_of_cubes_bool(self):
+        for bad in ([1, True], [False]):
+            with self.assertRaises(TypeError):
+                sum_of_cubes(bad)
 
 
 if __name__ == "__main__":
