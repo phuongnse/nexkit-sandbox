@@ -532,6 +532,9 @@ class App:
                 "checks": [{"name": "validate", "run": "the menu's validation",
                             "hostOnly": True}],
                 "protected": PROTECTED, "text": WORKSPACE_TEXT,
+                # Its agents work through the menu's tools and cannot write tests (1.8).
+                "reviewSees": "the draft's records, which the review reads through the "
+                              "application's tools",
             },
             "checks": {"results": json.loads(row["checks"]) if row["checks"] else None},
             "diff": {"base": "the published menu", "text": self.diff(item)},
