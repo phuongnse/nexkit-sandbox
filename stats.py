@@ -30,6 +30,8 @@ def median_absolute_deviation(values):
     values = list(values)
     if not values:
         raise ValueError("median_absolute_deviation() arg is an empty sequence")
+    if any(isinstance(v, str) for v in values):
+        raise TypeError("median_absolute_deviation() does not accept strings")
     m = median(values)
     return median([abs(v - m) for v in values])
 
