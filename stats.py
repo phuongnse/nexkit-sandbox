@@ -35,6 +35,7 @@ __all__ = [
     "median_absolute_deviation",
     "sum_of_fourth_powers",
     "sum_of_cubes",
+    "mean_of_seventh_powers",
 ]
 
 
