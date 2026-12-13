@@ -76,7 +76,7 @@ jobs:
       item: ${{ steps.item.outputs.item }}
     steps:
       - id: item
-        uses: phuongnse/nexkit/item@2ee98c853db591c23d8abb3a05f56aa65cb19650
+        uses: phuongnse/nexkit/item@f1df7adfcb679c87da475736de3c03527827600a
 
   nexkit:
     needs: item
@@ -87,10 +87,10 @@ jobs:
     # command that waits.
     concurrency:
       group: nexkit-${{ (github.event_name == 'milestone' || (github.event_name == 'issues' && github.event.action != 'closed')) && 'autopilot' || (github.event_name == 'pull_request_review' && github.event.review.state == 'approved') && format('approved-{0}', github.event.pull_request.number) || (github.event_name == 'issue_comment' && github.event.action == 'edited') && format('criteria-{0}', github.event.issue.number) || needs.item.outputs.item || github.event_name }}
-    uses: phuongnse/nexkit/.github/workflows/pipeline.yml@2ee98c853db591c23d8abb3a05f56aa65cb19650
+    uses: phuongnse/nexkit/.github/workflows/pipeline.yml@f1df7adfcb679c87da475736de3c03527827600a
     with:
       nexkit_repository: phuongnse/nexkit
-      nexkit_ref: 2ee98c853db591c23d8abb3a05f56aa65cb19650
+      nexkit_ref: f1df7adfcb679c87da475736de3c03527827600a
     # The pipeline passes each job only the secrets .nexkit/config.json names for it (its
     # stages' agents, or the App's), so it can read them by those names.
     secrets: inherit
