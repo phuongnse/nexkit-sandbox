@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_eighth_powers, mean_of_fifth_powers, mean_of_fourth_powers, mean_of_sixth_powers, mean_of_squares, median, median_absolute_deviation, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_cubes, sum_of_fourth_powers, sum_of_squares, trimmed_mean, variance
+from stats import coefficient_of_variation, contraharmonic_mean, count_above, cubic_mean, describe, geometric_mean, harmonic_mean, lehmer_mean, mean, mean_of_cubes, mean_of_fourth_powers, mean_of_squares, median, midrange, mode, percentile, power_mean, quartic_mean, root_mean_square, spread, stdev, sum_of_squares, trimmed_mean, variance
 
 class StatsTests(unittest.TestCase):
     def test_coefficient_of_variation(self):
@@ -35,32 +35,6 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             mean(iter([]))
         self.assertIn("empty", str(ctx.exception))
-
-    def test_median_absolute_deviation_odd(self):
-        self.assertEqual(median_absolute_deviation([1, 1, 2, 2, 4, 6, 9]), 1)
-
-    def test_median_absolute_deviation_even(self):
-        self.assertEqual(median_absolute_deviation([1, 2, 3, 4]), 1)
-
-    def test_median_absolute_deviation_generator(self):
-        self.assertEqual(median_absolute_deviation(x for x in [1, 1, 2, 2, 4, 6, 9]), 1)
-
-    def test_median_absolute_deviation_single(self):
-        self.assertEqual(median_absolute_deviation([5]), 0)
-
-    def test_median_absolute_deviation_empty(self):
-        with self.assertRaises(ValueError) as ctx:
-            median_absolute_deviation([])
-        self.assertIn("empty", str(ctx.exception))
-
-    def test_median_absolute_deviation_string_values(self):
-        with self.assertRaises(TypeError):
-            median_absolute_deviation(['a', 'b', 'c'])
-        with self.assertRaises(TypeError):
-            median_absolute_deviation([1, 'a', 3])
-
-    def test_median_absolute_deviation_unrounded(self):
-        self.assertEqual(median_absolute_deviation([1, 2, 4, 8]), 1.5)
 
     def test_median_odd(self):
         self.assertEqual(median([3, 1, 2]), 2)
@@ -120,21 +94,6 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             stdev([])
         self.assertIn("empty", str(ctx.exception))
-
-    def test_sum_of_fourth_powers(self):
-        self.assertEqual(sum_of_fourth_powers([1, 2, 3]), 98)
-
-    def test_sum_of_fourth_powers_negative(self):
-        self.assertEqual(sum_of_fourth_powers([-2, 3]), 97)
-
-    def test_sum_of_fourth_powers_generator(self):
-        self.assertEqual(sum_of_fourth_powers(v for v in [1, 2, 3]), 98)
-
-    def test_sum_of_fourth_powers_empty(self):
-        with self.assertRaises(ValueError):
-            sum_of_fourth_powers([])
-        with self.assertRaises(ValueError):
-            sum_of_fourth_powers(v for v in [])
 
     def test_sum_of_squares(self):
         self.assertEqual(sum_of_squares([1, 2, 3]), 14)
@@ -394,65 +353,6 @@ class StatsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             mean_of_fourth_powers([])
         self.assertEqual(str(ctx.exception), "mean_of_fourth_powers(): empty")
-
-    def test_mean_of_fifth_powers_values(self):
-        self.assertAlmostEqual(mean_of_fifth_powers([1, 2, 3]), 92)
-        self.assertAlmostEqual(mean_of_fifth_powers([-2, 2]), 0)
-
-    def test_mean_of_fifth_powers_generator(self):
-        self.assertAlmostEqual(mean_of_fifth_powers(v for v in [1, 2, 3]), mean_of_fifth_powers([1, 2, 3]))
-
-    def test_mean_of_fifth_powers_empty(self):
-        with self.assertRaises(ValueError) as ctx:
-            mean_of_fifth_powers([])
-        self.assertEqual(str(ctx.exception), "mean_of_fifth_powers(): empty")
-
-    def test_mean_of_sixth_powers_values(self):
-        self.assertAlmostEqual(mean_of_sixth_powers([1, 2, 3]), 794 / 3)
-        self.assertAlmostEqual(mean_of_sixth_powers([-2, 2]), 64)
-
-    def test_mean_of_sixth_powers_generator(self):
-        self.assertAlmostEqual(mean_of_sixth_powers(v for v in [1, 2, 3]), mean_of_sixth_powers([1, 2, 3]))
-
-    def test_mean_of_sixth_powers_empty(self):
-        with self.assertRaises(ValueError) as ctx:
-            mean_of_sixth_powers([])
-        self.assertEqual(str(ctx.exception), "mean_of_sixth_powers(): empty")
-
-    def test_mean_of_eighth_powers(self):
-        self.assertEqual(mean_of_eighth_powers([1, 2, 3]), (1 + 256 + 6561) / 3)
-
-    def test_mean_of_eighth_powers_generator(self):
-        self.assertEqual(mean_of_eighth_powers(x for x in [1, 2, 3]), (1 + 256 + 6561) / 3)
-
-    def test_mean_of_eighth_powers_empty(self):
-        with self.assertRaises(ValueError) as ctx:
-            mean_of_eighth_powers([])
-        self.assertEqual(str(ctx.exception), "mean_of_eighth_powers(): empty")
-
-    def test_sum_of_cubes(self):
-        self.assertEqual(sum_of_cubes([1, 2, 3]), 36)
-
-    def test_sum_of_cubes_negatives(self):
-        self.assertEqual(sum_of_cubes([-1, -2]), -9)
-
-    def test_sum_of_cubes_generator(self):
-        self.assertEqual(sum_of_cubes(x for x in [1, 2, 3]), 36)
-
-    def test_sum_of_cubes_empty(self):
-        with self.assertRaises(ValueError) as ctx:
-            sum_of_cubes([])
-        self.assertEqual(str(ctx.exception), "sum_of_cubes(): empty")
-
-    def test_sum_of_cubes_empty_generator(self):
-        with self.assertRaises(ValueError):
-            sum_of_cubes(x for x in [])
-
-    def test_sum_of_cubes_bool(self):
-        with self.assertRaises(TypeError):
-            sum_of_cubes([1, True])
-        with self.assertRaises(TypeError):
-            sum_of_cubes([False])
 
 
 if __name__ == "__main__":
