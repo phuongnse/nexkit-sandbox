@@ -1,4 +1,4 @@
-"""Small statistics helpers, for the NexKit sandbox."""
+"""Small statistics helpers for the NexKit sandbox: means, spreads and percentiles."""
 
 import math
 from collections import Counter
